@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5434/oidc_app}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: true
+
+logging:
+  level:
+    org.springframework.security: TRACE
+    org.springframework.security.oauth2: TRACE
+    org.springframework.security.oauth2.server.authorization: TRACE
+
+app:
+  clients:
+    react:
+      redirect-uris: "http://localhost:3000/callback,http://localhost:3000/,http://localhost:5173/callback"
+  security:
+    refresh-token:
+      reuse-grace-period: 10s
+    refresh-cookie:
+      secure: false
+    lockout:
+      max-attempts: 5
+      duration: 15m
+  cors:
+    allowed-origins: http://localhost:3000
+  jwk:
+    active:
+      private-key: ${JWK_PRIVATE_KEY:file:/home/chhatra/oidc/auth-server-keys/key-2026-10.private.pem}
+#    published:
+#      - public-key: ${JWK_PUBLIC_KEY:file:/home/yenya/Desktop/projects/oidc/auth-server-keys/key-2026-07.public.pem} --while rotating the key
+
+custom-oidc:
+  token:
+    issuer: ${TOKEN_ISSUER:http://localhost:8080}
+    audience: ${TOKEN_AUDIENCE:resource-server}

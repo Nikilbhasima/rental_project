@@ -1,0 +1,93 @@
+:root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1a1d23;
+    --muted: #5f6673;
+    --border: #d5d9e0;
+    --accent: #2f5bea;
+    --accent-hover: #2449c4;
+    --error-bg: #fdecec;
+    --error-text: #9b1c1c;
+    --info-bg: #e8f0fe;
+    --info-text: #1d3f8f;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #14161a;
+        --card: #1e2127;
+        --text: #eceef2;
+        --muted: #9aa1ad;
+        --border: #343a45;
+        --accent: #6b8cff;
+        --accent-hover: #849fff;
+        --error-bg: #3a1c1c;
+        --error-text: #ffb4b4;
+        --info-bg: #1c2a4a;
+        --info-text: #b5c8ff;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.card {
+    width: 100%;
+    max-width: 380px;
+    padding: 2rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+}
+
+h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+.subtitle { margin: 0 0 1.5rem; color: var(--muted); font-size: 0.95rem; }
+
+label { display: block; margin: 1rem 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
+
+input {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    font-size: 1rem;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+}
+
+button {
+    width: 100%;
+    margin-top: 1.5rem;
+    padding: 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover { background: var(--accent-hover); }
+
+.alert { margin-bottom: 1rem; padding: 0.7rem 0.85rem; border-radius: 8px; font-size: 0.9rem; }
+.alert.error { background: var(--error-bg); color: var(--error-text); }
+.alert.info  { background: var(--info-bg);  color: var(--info-text); }
