@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Sign in - Rental Manager</title>
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+    <!-- Removed the <script> tag here -->
+</head>
+<body>
+<main class="card">
+    <div class="brand">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 21h18"/>
+            <path d="M5 21V7l7-4 7 4v14"/>
+            <path d="M9 21v-6h6v6"/>
+        </svg>
+        <span>Rental Manager</span>
+    </div>
+
+    <h1>Welcome back</h1>
+    <p class="subtitle">Sign in to see your rooms, rent and bills.</p>
+
+    <div class="alert error" role="alert" th:if="${param.error}">
+        Invalid credentials, or the account is temporarily unavailable.
+    </div>
+    <div class="alert info" role="status" th:if="${param.logout}">
+        You have been signed out.
+    </div>
+
+    <!-- th:action adds the hidden CSRF token automatically -->
+    <form class="login-form" method="post" th:action="@{/login}">
+        <div class="field">
+            <label for="username">Username or email</label>
+            <!-- 'required' is HTML5 native validation, handled by the browser, no JS needed -->
+            <input id="username" name="username" type="text"
+                   autocomplete="username" autocapitalize="none" spellcheck="false"
+                   required autofocus>
+        </div>
+
+        <div class="field">
+            <label for="password">Password</label>
+            <div class="password-field">
+                <input id="password" name="password" type="password"
+                       autocomplete="current-password" required>
+
+                <!-- Removed the "Show password" toggle button -->
+            </div>
+            <!-- Removed the Caps Lock hint -->
+        </div>
+
+        <!-- No JS means no double-click prevention, but the browser/server will handle it -->
+        <button type="submit" class="submit">Sign in</button>
+    </form>
+
+    <p class="help">Forgot your password, or do not have an account yet? Please contact the property owner.</p>
+</main>
+</body>
+</html>
