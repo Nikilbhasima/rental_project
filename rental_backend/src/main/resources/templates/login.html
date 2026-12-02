@@ -3,59 +3,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="light">
     <title>Sign in - Rental Manager</title>
     <link rel="stylesheet" th:href="@{/css/login.css}">
-    <!-- Removed the <script> tag here -->
 </head>
 <body>
-<main class="card">
-    <div class="brand">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
-             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 21h18"/>
-            <path d="M5 21V7l7-4 7 4v14"/>
-            <path d="M9 21v-6h6v6"/>
+<div class="page">
+
+    <!-- Left side: decorative, hidden on small screens -->
+    <aside class="showcase">
+        <svg class="scene" viewBox="0 0 360 290" aria-hidden="true" focusable="false">
+            <rect class="ground" x="0" y="262" width="360" height="28"/>
+
+            <!-- Small house on the left -->
+            <path class="house-wall" d="M14 262V212L46 186L78 212V262Z"/>
+            <path class="house-roof" d="M8 214L46 182L84 214"/>
+            <rect class="lit" x="26" y="222" width="12" height="12" rx="2"/>
+            <rect class="door" x="48" y="234" width="14" height="28" rx="2"/>
+
+            <!-- Apartment building -->
+            <rect class="roof" x="82" y="48" width="196" height="14" rx="4"/>
+            <rect class="wall" x="90" y="62" width="180" height="200" rx="4"/>
+
+            <rect class="win" x="112" y="80" width="40" height="34" rx="3"/>
+            <rect class="lit" x="160" y="80" width="40" height="34" rx="3"/>
+            <rect class="win" x="208" y="80" width="40" height="34" rx="3"/>
+
+            <rect class="lit" x="112" y="126" width="40" height="34" rx="3"/>
+            <rect class="win" x="160" y="126" width="40" height="34" rx="3"/>
+            <rect class="lit" x="208" y="126" width="40" height="34" rx="3"/>
+
+            <rect class="win" x="112" y="172" width="40" height="34" rx="3"/>
+            <rect class="win" x="160" y="172" width="40" height="34" rx="3"/>
+            <rect class="lit" x="208" y="172" width="40" height="34" rx="3"/>
+
+            <rect class="door" x="163" y="218" width="34" height="44" rx="3"/>
+
+            <!-- Tree on the right -->
+            <rect class="trunk" x="314" y="232" width="8" height="30" rx="2"/>
+            <circle class="leaves" cx="318" cy="212" r="26"/>
         </svg>
-        <span>Rental Manager</span>
-    </div>
 
-    <h1>Welcome back</h1>
-    <p class="subtitle">Sign in to see your rooms, rent and bills.</p>
+        <p class="tagline">Rooms, rent and bills, all in one place.</p>
+        <ul class="points">
+            <li>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>
+                Track rent, electricity and water bills
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>
+                Report a problem and follow the fix
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>
+                Keep your room details and house rules at hand
+            </li>
+        </ul>
+    </aside>
 
-    <div class="alert error" role="alert" th:if="${param.error}">
-        Invalid credentials, or the account is temporarily unavailable.
-    </div>
-    <div class="alert info" role="status" th:if="${param.logout}">
-        You have been signed out.
-    </div>
-
-    <!-- th:action adds the hidden CSRF token automatically -->
-    <form class="login-form" method="post" th:action="@{/login}">
-        <div class="field">
-            <label for="username">Username or email</label>
-            <!-- 'required' is HTML5 native validation, handled by the browser, no JS needed -->
-            <input id="username" name="username" type="text"
-                   autocomplete="username" autocapitalize="none" spellcheck="false"
-                   required autofocus>
-        </div>
-
-        <div class="field">
-            <label for="password">Password</label>
-            <div class="password-field">
-                <input id="password" name="password" type="password"
-                       autocomplete="current-password" required>
-
-                <!-- Removed the "Show password" toggle button -->
+    <!-- Right side: the form -->
+    <main class="panel">
+        <div class="form-wrap">
+            <div class="brand">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 21h18"/>
+                    <path d="M5 21V7l7-4 7 4v14"/>
+                    <path d="M9 21v-6h6v6"/>
+                </svg>
+                <span>Rental Manager</span>
             </div>
-            <!-- Removed the Caps Lock hint -->
+
+            <h1>Welcome back</h1>
+            <p class="subtitle">Sign in to see your rooms, rent and bills.</p>
+
+            <div class="alert error" role="alert" th:if="${param.error}">
+                Invalid credentials, or the account is temporarily unavailable.
+            </div>
+            <div class="alert info" role="status" th:if="${param.logout}">
+                You have been signed out.
+            </div>
+
+            <!-- th:action adds the hidden CSRF token automatically -->
+            <form class="login-form" method="post" th:action="@{/login}">
+                <div class="field">
+                    <label for="username">Username or email</label>
+                    <input id="username" name="username" type="text"
+                           autocomplete="username" autocapitalize="none" spellcheck="false"
+                           required autofocus>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password"
+                           autocomplete="current-password" required>
+                </div>
+
+                <button type="submit" class="submit">Sign in</button>
+            </form>
+
+            <p class="help">Forgot your password, or do not have an account yet? Please contact the property owner.</p>
         </div>
+    </main>
 
-        <!-- No JS means no double-click prevention, but the browser/server will handle it -->
-        <button type="submit" class="submit">Sign in</button>
-    </form>
-
-    <p class="help">Forgot your password, or do not have an account yet? Please contact the property owner.</p>
-</main>
+</div>
 </body>
 </html>

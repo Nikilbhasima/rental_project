@@ -42,3 +42,6 @@ custom-oidc:
   token:
     issuer: ${TOKEN_ISSUER:http://localhost:8080}
     audience: ${TOKEN_AUDIENCE:resource-server}
+
+server:
+  port: 8081
