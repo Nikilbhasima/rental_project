@@ -44,7 +44,7 @@ export default function App() {
           <Route path="/add" element={<Blank title="Add property" />} />
           <Route path="/prices" element={<Blank title="Room prices" />} />
           <Route path="/assign" element={<Blank title="Assign rooms" />} />
-          <Route path="/tenants" element={<Blank title="Tenants" />} />
+          <Route path="/tenants" element={<Tenants  />} />
           <Route path="/complaints" element={<Blank title="Complaints" />} />
           <Route path="/rules" element={<Blank title="Rule book" />} />
           <Route path="/signed-out" element={<Landing />} />
