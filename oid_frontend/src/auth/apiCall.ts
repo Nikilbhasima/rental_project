@@ -15,7 +15,7 @@ const PKCE_KEY = "oidc.pkce";
 const RETURN_KEY = "oidc.returnTo";
 
 // ---------- 1. start login ----------
-export async function beginLogin(returnTo = "/app"): Promise<void> {
+export async function beginLogin(returnTo = "/"): Promise<void> {
   const verifier = randomUrlSafe(64);
   const state = randomUrlSafe(16);
   const challenge = await sha256(verifier);

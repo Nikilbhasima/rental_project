@@ -4,10 +4,7 @@ import com.my_housing.rental_backend.common.AuditableEntity;
 import com.my_housing.rental_backend.common.Identifiers;
 import com.my_housing.rental_backend.core.role.entity.Role;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -19,6 +16,8 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class User extends AuditableEntity {
 
     @Id
@@ -33,6 +32,9 @@ public class User extends AuditableEntity {
 
     @Column(nullable = false)
     private String password;
+
+    @Column(nullable = false)
+    private String phone;
 
     @Column(nullable = false)
     private boolean enabled = true;           // admin on/off switch

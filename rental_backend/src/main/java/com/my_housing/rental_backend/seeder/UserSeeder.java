@@ -31,7 +31,7 @@ public class UserSeeder implements CommandLineRunner {
         user.setPassword(encoder.encode("password"));
         user.setEmailVerified(true);
         user.setPasswordChangedAt(Instant.now());
-        user.addRole(roles.findByName(RoleName.USER).orElseThrow());
+        user.addRole(roles.findByName(RoleName.OWNER).orElseThrow());
         users.save(user);
     }
 

@@ -1,5 +1,5 @@
 export const OIDC = {
-  issuer: import.meta.env.VITE_OIDC_ISSUER ?? "http://localhost:8080",
+  issuer: import.meta.env.VITE_OIDC_ISSUER ?? "http://localhost:8081",
   clientId: "react-client",
   scope: "openid profile email",
   redirectUri: `${window.location.origin}/callback`,

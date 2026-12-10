@@ -1,28 +1,70 @@
-import { Route, Routes } from "react-router";
-import "./App.css";
+import { Navigate, Route, Routes } from "react-router";
+import { homePath, useAuth } from "./auth/AuthContext";
 import Landing from "./pages/Landing";
 import CallBack from "./pages/CallBack";
-import Logout from "./pages/Logout";
-import AppHome from "./pages/AppHome";
-import RequireAuth from "./auth/RequireAuth";
+import RoleRoute from "./comopnents/RoleRoute";
+import Layout from "./comopnents/Layout";
+import TenantLayout from "./comopnents/TenantLayout";
+import './index.css'
+import AutoLogin from "./comopnents/AutoLogin";
+import Tenants from "./pages/Tenants";
 
-function App() {
+
+
+const Blank = ({ title }: { title: string }) => <h1 className="text-lg font-semibold">{title}</h1>;
+
+function Home() {
+  const { session, booting } = useAuth();
+  if (booting) return <div>Loading...</div>;
+  return session ? <Navigate to={homePath(session)} replace /> : <AutoLogin />;
+}
+
+function Unsupported() {
+  const { logout } = useAuth();
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/callback" element={<CallBack />} />
-      <Route path="/logout" element={<Logout />} />
-      <Route
-        path="/app"
-        element={
-          <RequireAuth>
-            <AppHome />
-          </RequireAuth>
-        }
-      />
-      <Route path="*" element={<Landing />} />
-    </Routes>
+    <div className="p-8">
+      <p>This role has no screens yet.</p>
+      <button onClick={() => void logout()}>Sign out</button>
+    </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/callback" element={<CallBack />} />
+      <Route path="/unsupported" element={<Unsupported />} />
+
+      <Route element={<RoleRoute role="owner" />}>
+        <Route element={<Layout />}>
+          <Route path="/houses" element={<Blank title="Houses" />} />
+          <Route path="/houses/:houseId" element={<Blank title="House flats" />} />
+          <Route path="/houses/:houseId/flats/:flatId" element={<Blank title="Flat rooms" />} />
+          <Route path="/add" element={<Blank title="Add property" />} />
+          <Route path="/prices" element={<Blank title="Room prices" />} />
+          <Route path="/assign" element={<Blank title="Assign rooms" />} />
+          <Route path="/tenants" element={<Blank title="Tenants" />} />
+          <Route path="/complaints" element={<Blank title="Complaints" />} />
+          <Route path="/rules" element={<Blank title="Rule book" />} />
+          <Route path="/signed-out" element={<Landing />} />
+        </Route>
+      </Route>
+
+      <Route element={<RoleRoute role="tenant" />}>
+        <Route element={<TenantLayout />}>
+          <Route path="/tenant" element={<Blank title="My room" />} />
+          <Route path="/tenant/payments" element={<Blank title="Payments" />} />
+          <Route path="/tenant/members" element={<Tenants />} />
+          <Route path="/tenant/complaints" element={<Blank title="Complaints" />} />
+          <Route path="/tenant/rules" element={<Blank title="Rules" />} />
+          <Route path="/tenant/profile" element={<Blank title="Profile" />} />
+          <Route path="/tenant/password" element={<Blank title="Change password" />} />
+          <Route path="/signed-out" element={<Landing />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
