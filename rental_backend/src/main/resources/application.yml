@@ -1,6 +1,7 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5434/housing_db
+    url: jdbc:postgresql://localhost:5432/housing_db
+#    url: jdbc:postgresql://localhost:5434/housing_db
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
@@ -34,7 +35,8 @@ app:
     allowed-origins: http://localhost:3000
   jwk:
     active:
-      private-key: ${JWK_PRIVATE_KEY:file:/home/chhatra/oidc/auth-server-keys/key-2026-10.private.pem}
+      private-key: ${JWK_PRIVATE_KEY:file:D:/project/rental_project/auth-server-keys/key-2026-10.private.pem}
+#      private-key: ${JWK_PRIVATE_KEY:file:/home/chhatra/oidc/auth-server-keys/key-2026-10.private.pem}
 #    published:
 #      - public-key: ${JWK_PUBLIC_KEY:file:/home/yenya/Desktop/projects/oidc/auth-server-keys/key-2026-07.public.pem} --while rotating the key
 
