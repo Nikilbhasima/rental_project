@@ -43,3 +43,24 @@ export interface RentReminder {
   roomName: string;
   houseName: string;
 }
+
+
+export interface CreateTenant {
+    phone: string;
+    username: string;
+    email: string;
+    image: File | null;
+}
+
+export interface TenantDetail {
+    id:number;
+    phone: string;
+    username: string;
+    email: string;
+    image: File | null;
+    isActive: boolean;
+}
+
+export interface HouseDetail{
+    id:number;
+}

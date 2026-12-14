@@ -19,9 +19,9 @@ http.interceptors.response.use(
     if (error.response?.status === 401 && original && !original._retried) {
       original._retried = true;
       try {
-        await refresh(); // single-flight: parallel 401s share one refresh
+        await refresh(); 
       } catch {
-        return Promise.reject(error); // tokenStore.clear() already ran -> session null -> redirect
+        return Promise.reject(error); 
       }
       return http(original);
     }

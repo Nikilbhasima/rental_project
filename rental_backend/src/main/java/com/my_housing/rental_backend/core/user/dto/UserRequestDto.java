@@ -1,6 +1,7 @@
 package com.my_housing.rental_backend.core.user.dto;
 
 import lombok.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Getter
 @Setter
@@ -15,5 +16,6 @@ public class UserRequestDto {
 
     private String username;
 
+    private MultipartFile image;
 
 }
