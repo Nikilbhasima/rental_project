@@ -14,8 +14,8 @@ export interface CreateTenant {
 function AddTenantForm() {
 
     const [formData, setFormData] = useState<CreateTenant>({
-        phone: "",
-        username: "",
+            phone: "",
+            username: "",
         email: "",
         image: null
     });

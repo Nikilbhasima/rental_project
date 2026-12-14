@@ -8,6 +8,7 @@ import TenantLayout from "./comopnents/TenantLayout";
 import './index.css'
 import AutoLogin from "./comopnents/AutoLogin";
 import Tenants from "./pages/Tenants";
+import AddProptertyPage from "./pages/owner_page/AddProptertyPage";
 
 
 
@@ -41,7 +42,7 @@ export default function App() {
           <Route path="/houses" element={<Blank title="Houses" />} />
           <Route path="/houses/:houseId" element={<Blank title="House flats" />} />
           <Route path="/houses/:houseId/flats/:flatId" element={<Blank title="Flat rooms" />} />
-          <Route path="/add" element={<Blank title="Add property" />} />
+          <Route path="/add" element={<AddProptertyPage />} />
           <Route path="/prices" element={<Blank title="Room prices" />} />
           <Route path="/assign" element={<Blank title="Assign rooms" />} />
           <Route path="/tenants" element={<Tenants  />} />
