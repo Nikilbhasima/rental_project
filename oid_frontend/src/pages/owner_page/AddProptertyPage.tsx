@@ -9,6 +9,7 @@ function AddProptertyPage() {
         <AddHouseForm/>
         <AddFlatForm/> 
         <AddRoomForm/>
+        
     </section>
   )
 }

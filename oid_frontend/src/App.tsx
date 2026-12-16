@@ -9,6 +9,9 @@ import './index.css'
 import AutoLogin from "./comopnents/AutoLogin";
 import Tenants from "./pages/Tenants";
 import AddProptertyPage from "./pages/owner_page/AddProptertyPage";
+import HousesPage from "./pages/owner_page/HousesPage";
+import HouseFlatsPage from "./pages/owner_page/HouseFlatsPage";
+import FlatRoomsPage from "./pages/owner_page/FlatRoomsPage";
 
 
 
@@ -39,9 +42,9 @@ export default function App() {
 
       <Route element={<RoleRoute role="owner" />}>
         <Route element={<Layout />}>
-          <Route path="/houses" element={<Blank title="Houses" />} />
-          <Route path="/houses/:houseId" element={<Blank title="House flats" />} />
-          <Route path="/houses/:houseId/flats/:flatId" element={<Blank title="Flat rooms" />} />
+          <Route path="/houses" element={<HousesPage />} />
+          <Route path="/houses/:houseId" element={<HouseFlatsPage/>} />
+          <Route path="/houses/:houseId/flats/:flatId" element={<FlatRoomsPage />} />
           <Route path="/add" element={<AddProptertyPage />} />
           <Route path="/prices" element={<Blank title="Room prices" />} />
           <Route path="/assign" element={<Blank title="Assign rooms" />} />

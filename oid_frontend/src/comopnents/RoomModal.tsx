@@ -1,0 +1,75 @@
+import { useState } from "react";
+import StatusBadge from "./StatusBadge"
+import PaymentsTab from "./PaymentsTab";
+import DetailModal from "./DetailModal";
+
+type Tab = "details" | "payments" | "roomPayments" | "prices" | "history";
+
+function RoomModal({handleModalOpenClose}) {
+    const tab:{id:Tab,label:string,show:boolean}[]=[{
+        id:"details",
+        label:"Details",
+        show:true
+    },
+    {
+        id:"payments",
+        label:"Current Payment",
+        show:true
+    },
+    {
+        id:"roomPayments",
+        label:"Payment history",
+        show:true
+    },
+    {
+        id:"prices",
+        label:"Price History",
+        show:true
+    },
+    {
+        id:"history",
+        label:"Past tenants",
+        show:true
+    }]
+
+    const [tabNav,setTabNav]=useState<Tab>("details")
+  return (
+    <div role="dialog"  className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <div className="bg-white rounded-lg p-4 w-[800px] h-[90vh] overflow-y-auto">  
+            <div className="flex justify-between mb-3">
+                <div className="flex items-center">
+                    <h1>Room 101</h1>
+                      <StatusBadge status={"rented"}/>   
+                </div>
+            <button 
+            onClick={handleModalOpenClose} 
+            className="text-sm text-stone-600 hover:text-stone-900">Close</button>
+            </div>   
+             <div className="flex gap-3 mb-4">
+            {tab.map((data,index)=>(<p key={index} 
+            onClick={()=>setTabNav(data.id)} 
+            className={`text-sm ${tabNav==data.id && "font-semibold underline"}`}>{data.label}</p> ))}
+            </div> 
+            {tabNav == "details" && <DetailModal/>}   
+            {tabNav == "payments" && <PaymentsTab/>}   
+            {tabNav == "roomPayments" && <PaymentHistoryModal/>}   
+            {tabNav == "prices" && <PriceHistoryModal/>}   
+            {tabNav == "history" && <TenantHistoryModal/>}   
+        </div>
+    </div>
+  )
+}
+
+export default RoomModal
+
+function PaymentHistoryModal(){
+    return (<p>Payment History Modal</p>)
+}
+
+function PriceHistoryModal(){
+    return (<p>Price History Modal</p>)
+}
+
+function TenantHistoryModal(){
+    return (<p>Tenant History Modal</p>)
+}
