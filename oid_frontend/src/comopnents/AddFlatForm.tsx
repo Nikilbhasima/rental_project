@@ -1,40 +1,22 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { field, primaryBtn } from "../lib/ui";
-
-interface HouseDetail {
-    id: number;
-    flatName: string;
-    noOfRoom: number;
-    noOfTenant: number;
-}
-
-const flatDetailData: HouseDetail[] = [
-    {
-        id: 1,
-        flatName: "Green House",
-        noOfRoom: 2,
-        noOfTenant: 1
-    },
-    {
-        id: 2,
-        flatName: "Lake Side House",
-        noOfRoom: 3,
-        noOfTenant: 2
-    }
-];
-
-interface AddFlat {
-    houseId: number;
-    flatName: string;
-}
-
+import { useAddFlat, useFlats, useHouses } from "../features/houses/houseQueries";
+import type { AddFlat } from "../features/houses/houseTypes";
+import toast from "react-hot-toast";
 
 function AddFlatForm() {
+
+    const {data:propertyList =[]}=useHouses()
+
+    const addNewFlat=useAddFlat()
+
     const [addFlat, setAddFlat] = useState<AddFlat>({
-        houseId: 1,
-        flatName: ""
+        id: 1,
+        name: ""
     });
+
+    const {data:flatList=[]}=useFlats(addFlat.id)
 
     const handleChange = (
         e: ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -50,7 +32,18 @@ function AddFlatForm() {
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        console.log("Flat details:", addFlat);
+        addNewFlat.mutate(addFlat,{
+            onSuccess:(response)=>{
+                toast.success(response?.message);
+                setAddFlat({
+                    id:null,
+                    name:""
+                })
+            },
+            onError:(error)=>{
+                toast.error(error?.response?.data?.message)
+            }
+        })
     };
 
     return (
@@ -65,13 +58,14 @@ function AddFlatForm() {
                     House
                     <select
                         className={field}
-                        value={addFlat.houseId}
-                        name="houseId"
+                        value={addFlat.id}
+                        name="id"
                         onChange={handleChange}
                     >
-                        {flatDetailData.map((data) => (
+                        <option value="">Select Room</option>
+                        {propertyList?.map((data) => (
                             <option key={data.id} value={data.id}>
-                                {data.flatName}
+                                {data.name}
                             </option>
                         ))}
                     </select>
@@ -82,8 +76,8 @@ function AddFlatForm() {
                     <input
                         type="text"
                         className={field}
-                        value={addFlat.flatName}
-                        name="flatName"
+                        value={addFlat.name}
+                        name="name"
                         onChange={handleChange}
                     />
                 </label>
@@ -97,9 +91,12 @@ function AddFlatForm() {
 
             <div className="mt-5 pt-4">
               <h1 className="font-semibold text-sm text-lg">Flats in Lake Side House</h1>
-              {flatDetailData.length==0?<p className="text-sm text-stone-500">This house has no flats yet.</p>:
+              {flatList.length==0?<p className="text-sm text-stone-500">This house has no flats yet.</p>:
               <ul>
-                {flatDetailData.map((data,index)=>(<li key={index} className="flex justify-between p-3 text-sm"><span>{data.flatName}</span> <span className="text-sm text-stone-500">{data.noOfRoom} room, {data.noOfTenant} tenant</span> </li>))}
+                {flatList.map((data,index)=>(
+                    <li key={index} className="flex justify-between p-3 text-sm">
+                        <span>{data.name}</span> <span className="text-sm text-stone-500">{data.roomCount} room, {data.rentedRoomCount} tenant</span> 
+                    </li>))}
               </ul>}
               
             </div>

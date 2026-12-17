@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchHouses, createHouse } from "./houseApi";
+import { fetchHouses, createHouse, addFlat, getFlatList } from "./houseApi";
 
 export function useHouses() {
   return useQuery({
@@ -21,5 +21,26 @@ export function useCreateHouse() {
         queryKey: ["houses"],
       });
     },
+  });
+}
+
+export function useAddFlat() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: addFlat,
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["flats"],
+      });
+    },
+  });
+}
+
+export function useFlats(houseId: number) {
+  return useQuery({
+    queryKey: ["flats", houseId],
+    queryFn: () => getFlatList(houseId),
   });
 }
