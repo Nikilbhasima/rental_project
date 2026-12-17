@@ -1,39 +1,13 @@
 import { useState, type ChangeEvent } from "react";
 import { field, primaryBtn } from "../lib/ui";
+import type { CreateHouse } from "../features/houses/houseTypes";
+import { useCreateHouse, useHouses } from "../features/houses/houseQueries";
+import toast from "react-hot-toast";
 
-interface addHome{
-    houseName:string;
-    address:string;
-}
-
-interface HouseDetail{
-    id:number;
-    houseName:string;
-    address:string;
-    flatN:number;
-    roomN:number;
-}
-
-const houseDetailData:HouseDetail[]=[
-    {
-    id:1,
-    houseName:"Green House",
-    address:"Baneshwor, Kathmandu",
-    flatN:2,
-    roomN:5
-    },
-    {
-    id:2,
-    houseName:"Green House",
-    address:"Baneshwor, Kathmandu",
-    flatN:2,
-    roomN:5
-    }
-]
 
 function AddHouseForm() {
-    const [addHome,setHome]=useState<addHome>({
-            houseName: "",
+    const [addHome,setHome]=useState<CreateHouse>({
+            name: "",
             address: "",
     })
 
@@ -42,18 +16,25 @@ function AddHouseForm() {
         setHome((prev)=>({...prev,[name]:value}))
     }
 
-    const handleFormSubmit=()=>{
-        console.log("display home data:",addHome)
-        setTimeout(() => {
-            setHome({
-                houseName: "",
-                address: "",
-            });
-        }, 1500);
-    }
+    const createHouseMutation = useCreateHouse();
 
-    const numberOfFlat=[1,2];
-    // const numberOfFlat=[];
+    const { data: propertyList=[], isPending, isError,  error,isFetching } = useHouses();
+
+    const handleFormSubmit = () => {
+        createHouseMutation.mutate(addHome, {
+        onSuccess: (response) => {
+            toast.success(response?.message);
+            setHome({
+            name: "",
+            address: "",
+            }); 
+        },
+        onError: (error) => {
+         toast.error(error?.response?.data?.message);
+        },
+        });
+
+    };
 
     
   return (
@@ -62,23 +43,23 @@ function AddHouseForm() {
         <div className="flex flex-wrap items-end gap-3">
             <div>
             <label>House Name</label>
-            <input type="text" name="houseName" className={field} value={addHome.houseName} onChange={handleFormChange}/>
+            <input type="text" name="name" className={field} value={addHome.name} onChange={handleFormChange}/>
             </div>
           <div>
-            <label>House Name</label>
+            <label>Address</label>
             <input type="text" name="address" className={field} value={addHome.address} onChange={handleFormChange}/>
             </div>
             <button className={primaryBtn} onClick={handleFormSubmit}>Add Home</button>
         </div>
         <hr className="my-3 border-stone-200"/>
         <div>
-            <h1 className="font-semibold text-lg">Your Houses({houseDetailData.length})</h1>
-            {numberOfFlat.length==0?<p className="text-sm text-stone-500">You have not added any room yet.</p>:
+            <h1 className="font-semibold text-lg">Your Houses({propertyList.length})</h1>
+            {propertyList.length==0?<p className="text-sm text-stone-500">You have not added any room yet.</p>:
                <ul>
-                {houseDetailData.map((data,index)=>( 
-                    <li key={index} className="flex flex-wrap justify-between items-baseline  gap-x-4 py-2 text-sm"><span>{data?.houseName} 
+                {propertyList.map((data,index)=>( 
+                    <li key={index} className="flex flex-wrap justify-between items-baseline  gap-x-4 py-2 text-sm"><span>{data?.name} 
                     <span className=" ml-2 text-stone-500">{data?.address}</span></span>
-                    <span className="text-stone-600">{data?.flatN} flats, {data?.roomN} rooms</span>
+                    <span className="text-stone-600">{data?.flatCount} flats, {data?.roomCount} rooms</span>
                 </li>))}
                </ul>
             }

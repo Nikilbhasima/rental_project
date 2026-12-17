@@ -47,9 +47,9 @@ function AddTenantForm() {
         data.append("username", formData.username);
         data.append("email", formData.email);
 
-        // if (formData.image) {
-        //     data.append("image", formData.image);
-        // }
+        if (formData.image) {
+            data.append("image", formData.image);
+        }
 
         // Send FormData to Spring Boot using Axios
         // await axios.post("/api/tenants/register", data);

@@ -9,6 +9,8 @@ export default defineConfig({
     proxy: {
       "/oauth2": "http://localhost:8081",
       "/userinfo": "http://localhost:8081",
+      "/api": "http://localhost:8081",
+      "/uploads": "http://localhost:8081",
     },
   },
 });

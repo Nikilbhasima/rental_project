@@ -38,7 +38,7 @@ function RoomModal({handleModalOpenClose}) {
         <div className="bg-white rounded-lg p-4 w-[800px] h-[90vh] overflow-y-auto">  
             <div className="flex justify-between mb-3">
                 <div className="flex items-center">
-                    <h1>Room 101</h1>
+                    <h1 className="mr-3">Room 101</h1>
                       <StatusBadge status={"rented"}/>   
                 </div>
             <button 

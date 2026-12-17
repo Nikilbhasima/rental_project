@@ -26,6 +26,9 @@ function PaymentsTab() {
       amount:0
     })
 
+    const [amount,setAmount]=useState<number>(0)
+
+
     const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
 
@@ -44,6 +47,8 @@ function PaymentsTab() {
       e.preventDefault()
       console.log(paymentDue)
     }
+
+    const [updateUtilityBill,setUpdateUtilityBill]=useState<boolean>(false)
     
   return (
     <>
@@ -211,10 +216,72 @@ function PaymentsTab() {
               </tr>
             </thead>
             <tbody>
-              
+              <tr className="border-t border-stone-200">
+                <td className="px-3 py-2">Dec 2026</td>
+                <td className="px-3 py-2 text-right">
+                  <button
+                   onClick={()=>(setUpdateUtilityBill(!updateUtilityBill))}
+                    className="rounded px-1 text-teal-800 hover:bg-stone-100 hover:underline"
+                    >
+                    + Add
+                  </button>
+                </td>
+                <td className="px-3 py-2 text-right">
+                  <button
+                    onClick={()=>(setUpdateUtilityBill(!updateUtilityBill))}
+                    className="rounded px-1 text-teal-800 hover:bg-stone-100 hover:underline"
+                    >
+                    + Add
+                  </button>
+                </td>
+                <td className="px-3 py-2 text-right font-medium">Rs 780</td>
+                <td className="px-3 py-2 text-right">Rs 780</td>
+                <td className={`px-3 py-2 text-right font-medium text-teal-700`}>Rs 780</td>
+              </tr>
+                    <tr className="border-t border-stone-200">
+                <td className="px-3 py-2">Dec 2026</td>
+                <td className="px-3 py-2 text-right">
+                  Rs 780
+                </td>
+                <td className="px-3 py-2 text-right">
+                 Rs 780
+                </td>
+                <td className="px-3 py-2 text-right font-medium">Rs 780</td>
+                <td className="px-3 py-2 text-right">Rs 780</td>
+                <td className={`px-3 py-2 text-right font-medium text-teal-700`}>Rs 780</td>
+              </tr>
+                    <tr className="border-t border-stone-200">
+                <td className="px-3 py-2">Dec 2026</td>
+                <td className="px-3 py-2 text-right">
+                  Rs 780
+                </td>
+                <td className="px-3 py-2 text-right">
+                  Rs 780
+                </td>
+                <td className="px-3 py-2 text-right font-medium">Rs 780</td>
+                <td className="px-3 py-2 text-right">Rs 780</td>
+                <td className={`px-3 py-2 text-right font-medium text-teal-700`}>Rs 780</td>
+              </tr>
             </tbody>
           </table>
         </div>
+        {updateUtilityBill && (
+        <div className="rounded-lg border border-stone-300 mt-4 p-3">
+          <h3 className="font-medium">Nov 2026,Electricity Bill (unpaid)</h3>
+          <div className="flex items-end gap-3 mt-3">
+            <label>
+              Amount (Rs)
+              <input type="number" className={field} value={amount} onChange={(e:ChangeEvent<HTMLInputElement>)=>(setAmount(Number(e.target.value)))}/>
+            </label>
+            <button className={primaryBtn}>Save Amount</button>
+            <button className={secondaryBtn}>Mark Paid</button>
+            <button
+            onClick={()=>setUpdateUtilityBill(!updateUtilityBill)}
+             className="px-2 py-2 text-sm text-stone-600 hover:text-stone-900">Close</button>
+          </div>
+        </div>
+        )}
+
     </section>
     </>
 

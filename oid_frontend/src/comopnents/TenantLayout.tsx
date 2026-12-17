@@ -18,7 +18,7 @@ export default function TenantLayout() {
   const roomList: MyRoom[] = [];
   const reviewRules = false;
 
-  const selected = roomList.find((r) => r.tenancyId === params.get("room")) ?? roomList[0];
+  const selected = roomList.find((r) => String(r.tenancyId) === params.get("room")) ?? roomList[0];
   // Keeps the chosen room when moving between My room and Payments.
   const search = roomList.length > 1 && selected ? `?room=${selected.tenancyId}` : "";
 
@@ -26,7 +26,7 @@ export default function TenantLayout() {
     tenantId,
     rooms: roomList,
     roomsLoading: false,
-    roomsError: null,
+    roomsError: undefined,
     selectedRoom: selected,
     selectRoom: (id) => setParams({ room: id }, { replace: true }),
     refreshRules: async () => {},

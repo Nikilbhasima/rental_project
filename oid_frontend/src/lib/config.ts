@@ -2,3 +2,5 @@
 export const RENT_DUE_DAY = 5;
 
 export type RoomStatus = "vacant" | "rented";
+
+export const BASE_URL = "http://localhost:8081";

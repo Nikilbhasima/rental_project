@@ -1,6 +1,6 @@
 import StatusBadge from "./StatusBadge"
 
-function RoomCard({handleModalOpenClose}) {
+function RoomCard({handleModalOpenClose}: { handleModalOpenClose: () => void }) {
   return (
     <div onClick={handleModalOpenClose} className="border border-stone-400 rounded-lg overflow-hidden">
         <img src="/room.png" alt="" />

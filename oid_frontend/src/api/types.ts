@@ -20,8 +20,8 @@ export interface TenantOutletContext {
 }
 
 export interface MyRoom {
-  tenancyId: string;
-  roomId: string;
+  tenancyId: number;
+  roomId: number;
   roomName: string;
   flatName: string;
   houseName: string;
@@ -34,8 +34,8 @@ export interface MyRoom {
 }
 
 export interface RentReminder {
-  id: string;
-  tenancyId: string;
+  id: number;
+  tenancyId: number;
   level: "overdue" | "due";
   month: string; // "2026-11"
   dueDate: string; // ISO date
@@ -57,10 +57,229 @@ export interface TenantDetail {
     phone: string;
     username: string;
     email: string;
-    image: File | null;
+    image: string | null;
     isActive: boolean;
 }
 
-export interface HouseDetail{
-    id:number;
+// ---- Rental domain (mirrors rental_backend DTOs) ----
+
+export type RoomStatus = "vacant" | "rented";
+
+export interface House {
+  id: number;
+  name: string;
+  address: string;
+}
+
+export interface HouseSummary extends House {
+  flatCount: number;
+  roomCount: number;
+  rentedCount: number;
+}
+
+export interface HouseDetail extends HouseSummary {}
+
+export interface Flat {
+  id: number;
+  houseId: number;
+  name: string;
+}
+
+export interface FlatSummary extends Flat {
+  roomCount: number;
+  rentedCount: number;
+}
+
+export interface FlatOption extends Flat {
+  houseName: string;
+}
+
+export interface RoomTenant {
+  id: number;
+  fullName: string;
+  phone: string;
+  email: string;
+  moveInDate: string;
+  advancePaid: number;
+  citizenshipCardUrl: string | null;
+}
+
+export interface Room {
+  id: number;
+  flatId: number;
+  name: string;
+  description?: string;
+  monthlyRent: number;
+  status: RoomStatus;
+  photos: string[];
+  tenant: RoomTenant | null;
+}
+
+export interface RoomOverview extends Room {
+  houseId: number;
+  houseName: string;
+  flatName: string;
+}
+
+export interface PriceChange {
+  id: number | null;
+  roomId: number;
+  date: string; // ISO date
+  oldPrice: number | null;
+  newPrice: number;
+}
+
+export interface TenantAccount {
+  id: number;
+  phone: string;
+  email: string;
+  username: string;
+  fullName: string | null;
+  citizenshipCardUrl: string | null;
+  image: string | null;
+  active: boolean;
+  mustChangePassword: boolean;
+  dateOfBirth?: string | null;
+  address?: string | null;
+  occupation?: string | null;
+  emergencyName?: string | null;
+  emergencyPhone?: string | null;
+  citizenshipNumber?: string | null;
+}
+
+export interface CreatedTenant {
+  tenant: TenantAccount;
+  defaultPassword: string;
+}
+
+export interface RoomRef {
+  id: number;
+  houseId: number;
+  name: string;
+  flatName: string;
+  houseName: string;
+}
+
+export interface TenantListItem extends TenantAccount {
+  rooms: RoomRef[];
+}
+
+export interface Tenancy {
+  id: number;
+  roomId: number;
+  tenantId: number;
+  tenantName: string;
+  phone: string;
+  email: string;
+  startDate: string;
+  endDate: string | null;
+}
+
+export type BillType = "electricity" | "water";
+
+export interface Bill {
+  amount: number;
+  paid: boolean;
+}
+
+export interface RentRecord {
+  amount: number;
+  paidAmount: number;
+}
+
+export interface Payment {
+  id: number;
+  tenancyId: number;
+  month: string; // "2026-11"
+  rent: RentRecord | null;
+  electricity: Bill | null;
+  water: Bill | null;
+}
+
+export interface RoomPaymentRow {
+  id: number;
+  month: string;
+  tenancyId: number;
+  tenantName: string;
+  tenantPhone: string;
+  rent: RentRecord | null;
+  electricity: Bill | null;
+  water: Bill | null;
+}
+
+export type MemberType = "family" | "friend";
+
+export interface Member {
+  id: number;
+  tenantId: number;
+  fullName: string;
+  type: MemberType;
+  relationship: string | null;
+  phone: string | null;
+  dateOfBirth: string | null;
+  occupation: string | null;
+}
+
+export interface MemberInput {
+  fullName: string;
+  type: MemberType;
+  relationship: string;
+  phone: string;
+  dateOfBirth: string; // "" when not given
+  occupation: string;
+}
+
+export type ComplaintStatus = "pending" | "in_progress" | "completed";
+export type ComplaintCategory = "plumbing" | "electrical" | "water" | "cleaning" | "noise" | "other";
+
+export interface ComplaintUpdate {
+  id: number;
+  status: ComplaintStatus;
+  note: string | null;
+  date: string;
+}
+
+export interface Complaint {
+  id: number;
+  tenantId: number;
+  tenancyId: number;
+  category: ComplaintCategory;
+  title: string;
+  description: string;
+  status: ComplaintStatus;
+  createdAt: string;
+  updates: ComplaintUpdate[];
+}
+
+export interface ComplaintView extends Complaint {
+  tenantName: string;
+  tenantPhone: string;
+  roomName: string;
+  flatName: string;
+  houseName: string;
+}
+
+export interface ComplaintInput {
+  tenancyId: number;
+  category: ComplaintCategory;
+  title: string;
+  description: string;
+}
+
+export interface OwnerNotification {
+  id: string;
+  kind: "complaint" | "rent";
+  title: string;
+  detail: string;
+  link: string;
+}
+
+export interface MeInfo {
+  id: number;
+  tenantId: string; // public id (JWT sub)
+  username: string;
+  email: string;
+  fullName: string | null;
+  role: string;
+  mustChangePassword: boolean;
 }
