@@ -1,7 +1,7 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/housing_db
-#    url: jdbc:postgresql://localhost:5434/housing_db
+#    url: jdbc:postgresql://localhost:5432/housing_db
+    url: jdbc:postgresql://localhost:5434/housing_db
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
@@ -9,10 +9,16 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+    open-in-view: false
     show-sql: true
     properties:
       hibernate:
         format_sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
 
 logging:
   level:
@@ -20,6 +26,10 @@ logging:
     org.springframework.security.oauth2: TRACE
     org.springframework.security.oauth2.server.authorization: TRACE
 app:
+  upload-dir: ${UPLOAD_DIR:./uploads}
+  rental:
+    # Day of the month by which rent is due (matches oid_frontend RENT_DUE_DAY).
+    rent-due-day: 5
   clients:
     react:
       redirect-uris: "http://localhost:3000/callback,http://localhost:3000/,http://localhost:5173/callback"
@@ -35,8 +45,8 @@ app:
     allowed-origins: http://localhost:3000
   jwk:
     active:
-      private-key: ${JWK_PRIVATE_KEY:file:D:/project/rental_project/auth-server-keys/key-2026-10.private.pem}
-#      private-key: ${JWK_PRIVATE_KEY:file:/home/chhatra/oidc/auth-server-keys/key-2026-10.private.pem}
+#      private-key: ${JWK_PRIVATE_KEY:file:D:/project/rental_project/auth-server-keys/key-2026-10.private.pem}
+      private-key: ${JWK_PRIVATE_KEY:file:/home/chhatra/oidc/auth-server-keys/key-2026-10.private.pem}
 #    published:
 #      - public-key: ${JWK_PUBLIC_KEY:file:/home/yenya/Desktop/projects/oidc/auth-server-keys/key-2026-07.public.pem} --while rotating the key
 

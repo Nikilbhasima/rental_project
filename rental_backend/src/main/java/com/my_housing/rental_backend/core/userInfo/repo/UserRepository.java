@@ -32,13 +32,28 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
-    /** The only lookup used for authentication: normalizes, then matches username OR email. */
+    boolean existsByPhone(String phone);
+
+    @EntityGraph(attributePaths = "roles")
+    @Query("select u from User u join u.roles r where r.name = :roleName order by u.id asc")
+    java.util.List<User> findByRoleName(@Param("roleName") com.my_housing.rental_backend.enums.RoleName roleName);
+
+    @EntityGraph(attributePaths = "roles")
+    Optional<User> findByPhone(String phone);
+
+    /** The only lookup used for authentication: normalizes, then matches email, username, or phone. */
     default Optional<User> findByLogin(String login) {
         String normalized = Identifiers.normalize(login);
         if (normalized == null || normalized.isEmpty()) {
             return Optional.empty();
         }
-        return normalized.contains("@") ? findByEmail(normalized) : findByUsername(normalized);
+        if (normalized.contains("@")) {
+            return findByEmail(normalized);
+        }
+        // Tenants created by the owner log in with their phone number.
+        String phone = normalized.replace(" ", "").replace("-", "");
+        Optional<User> byPhone = findByPhone(phone);
+        return byPhone.isPresent() ? byPhone : findByUsername(normalized);
     }
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)

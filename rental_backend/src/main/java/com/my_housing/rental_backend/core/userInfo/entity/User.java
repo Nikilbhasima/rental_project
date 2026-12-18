@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -33,7 +34,38 @@ public class User extends AuditableEntity {
     @Column(nullable = false)
     private String password;
 
+    @Column(unique = true, length = 20)
     private String phone;
+
+    /** Display name. For tenants this is the "full name" the owner/tenant enters; {@code username} stays the login id. */
+    @Column(length = 100)
+    private String fullName;
+
+    /** Public URL path of the citizenship card photo (/uploads/...), null until uploaded. */
+    @Column(length = 500)
+    private String citizenshipCardUrl;
+
+    private LocalDate dateOfBirth;
+
+    @Column(length = 300)
+    private String address;
+
+    @Column(length = 100)
+    private String occupation;
+
+    @Column(length = 100)
+    private String emergencyName;
+
+    @Column(length = 20)
+    private String emergencyPhone;
+
+    @Column(length = 50)
+    private String citizenshipNumber;
+
+    /** True for owner-created tenant accounts until the tenant changes the generated password. */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean mustChangePassword = false;
 
     @Builder.Default
     @Column(nullable = false)

@@ -1,0 +1,36 @@
+package com.my_housing.rental_backend.core.house.controller;
+
+import com.my_housing.rental_backend.config.response.MessageParameter;
+import com.my_housing.rental_backend.core.house.dto.HouseDtos;
+import com.my_housing.rental_backend.core.house.service.HouseService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/house")
+@RequiredArgsConstructor
+public class HouseController {
+
+    private final HouseService houseService;
+
+    @PostMapping
+    @MessageParameter(message = "House added successfully")
+    HouseDtos.HouseResponse create(@Valid @RequestBody HouseDtos.CreateHouseRequest req) {
+        return houseService.create(req.getName(), req.getAddress());
+    }
+
+    @GetMapping
+    @MessageParameter(message = "Houses fetched successfully")
+    List<HouseDtos.HouseSummaryResponse> list() {
+        return houseService.list();
+    }
+
+    @GetMapping("/{id}")
+    @MessageParameter(message = "House fetched successfully")
+    HouseDtos.HouseResponse get(@PathVariable Long id) {
+        return houseService.get(id);
+    }
+}

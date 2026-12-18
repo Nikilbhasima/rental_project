@@ -1,44 +1,29 @@
 package com.my_housing.rental_backend.core.user.service.impl;
 
-import com.my_housing.rental_backend.core.role.repo.RoleRepository;
+import com.my_housing.rental_backend.core.tenant.service.TenantService;
 import com.my_housing.rental_backend.core.user.dto.UserRequestDto;
 import com.my_housing.rental_backend.core.user.service.UserService;
-import com.my_housing.rental_backend.core.userInfo.entity.User;
-import com.my_housing.rental_backend.core.userInfo.repo.UserRepository;
-import com.my_housing.rental_backend.enums.RoleName;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+/**
+ * Legacy entry point used by oid_frontend: POST /user/register (multipart).
+ * Delegates to TenantService so the account gets the TENANT role and a generated
+ * password (previously this created an OWNER with the hard-coded password "password").
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class UserServiceImpl implements UserService {
 
-    private final UserRepository userRepository;
-
-    private final PasswordEncoder passwordEncoder;
-
-    private final RoleRepository roleRepository;
+    private final TenantService tenantService;
 
     @Override
-    public void registerTenant(UserRequestDto dto) {
-        log.info("Register user with mail:{}",dto.getEmail());
-        User user=User.builder()
-                .email(dto.getEmail())
-                .username(dto.getUsername())
-                .password(passwordEncoder.encode("password"))
-                .phone(dto.getPhone())
-                .build();
-
-        user.addRole(roleRepository.findByName(RoleName.OWNER).orElseThrow());
-
-
-        userRepository.save(user);
-
-        log.info("User registration Successful with mail:{}",dto.getEmail());
-
+    public TenantService.CreatedTenant registerTenant(UserRequestDto dto) {
+        log.info("Register tenant with mail: {}", dto.getEmail());
+        var created = tenantService.createTenant(dto.getPhone(), dto.getEmail(), dto.getUsername(), dto.getImage());
+        log.info("Tenant registration successful with mail: {}", dto.getEmail());
+        return created;
     }
-
 }
