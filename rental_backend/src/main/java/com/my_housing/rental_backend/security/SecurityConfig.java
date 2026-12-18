@@ -39,7 +39,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/me/**").hasRole("TENANT")
                         // Owner-managed rental data
                         .requestMatchers("/api/tenants/**").hasAnyRole("OWNER", "SUPER_ADMIN")
-                        .requestMatchers("/api/houses/**", "/api/flats/**", "/api/rooms/**",
+                        .requestMatchers("/api/houses/**", "/api/flats/**", "/api/rooms/**", "/api/room/**",
                                 "/api/tenancies/**", "/api/payments/**", "/api/owner/**")
                         .hasAnyRole("OWNER", "SUPER_ADMIN")
                         // Complaints: creation (tenant) and status updates (owner) are checked by role too

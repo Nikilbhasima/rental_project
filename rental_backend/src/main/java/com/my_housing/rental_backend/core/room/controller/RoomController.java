@@ -19,6 +19,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
+@RequestMapping("/api/room")
 public class RoomController {
 
     private final RoomService roomService;
@@ -29,7 +30,7 @@ public class RoomController {
      * Multipart room creation. Accepts the oid_frontend field names
      * (flatId, roomName, roomPrice, description, files) and the aliases name/monthlyRent/photos.
      */
-    @PostMapping(value = "/api/rooms", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ResponseEntity<RoomDtos.RoomResponse> create(
             @RequestParam Long flatId,
             @RequestParam(value = "roomName", required = false) String roomName,
@@ -47,46 +48,50 @@ public class RoomController {
                 description,
                 roomPrice != null ? roomPrice : monthlyRent,
                 all);
-        return ResponseEntity.created(URI.create("/api/rooms/" + created.id())).body(created);
+        return ResponseEntity.created(URI.create("/api/room/" + created.id())).body(created);
     }
 
-    @GetMapping("/api/flats/{flatId}/rooms")
+    // NOTE: method paths are relative to the class-level "/api/room" — Spring
+    // appends them, so they must NOT repeat "/api/..." (that produced
+    // unreachable routes like /api/room/api/rooms).
+
+    @GetMapping("/flat/{flatId}")
     List<RoomDtos.RoomResponse> listByFlat(@PathVariable Long flatId) {
         return roomService.listByFlat(flatId);
     }
 
-    @GetMapping("/api/rooms")
+    @GetMapping
     List<RoomDtos.RoomOverviewResponse> overview() {
         return roomService.overview();
     }
 
-    @GetMapping("/api/rooms/{roomId}")
+    @GetMapping("/{roomId}")
     RoomDtos.RoomResponse get(@PathVariable Long roomId) {
         return roomService.get(roomId);
     }
 
-    @PutMapping("/api/rooms/{roomId}/price")
+    @PutMapping("/{roomId}/price")
     ResponseEntity<Void> updatePrice(@PathVariable Long roomId, @Valid @RequestBody RoomDtos.UpdatePriceRequest req) {
         roomService.updatePrice(roomId, req.amount());
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/api/rooms/prices")
+    @PostMapping("/prices")
     RoomDtos.BulkPriceResponse updatePrices(@Valid @RequestBody RoomDtos.BulkPriceRequest req) {
         return roomService.updatePrices(req.roomIds(), req.amount());
     }
 
-    @GetMapping("/api/rooms/{roomId}/price-history")
+    @GetMapping("/{roomId}/price-history")
     List<RoomDtos.PriceChangeResponse> priceHistory(@PathVariable Long roomId) {
         return roomService.priceHistory(roomId);
     }
 
-    @GetMapping("/api/rooms/{roomId}/tenancies")
+    @GetMapping("/{roomId}/tenancies")
     List<TenancyDtos.TenancyResponse> tenancies(@PathVariable Long roomId) {
         return tenancyService.getTenancies(roomId);
     }
 
-    @GetMapping("/api/rooms/{roomId}/payment-history")
+    @GetMapping("/{roomId}/payment-history")
     List<PaymentDtos.RoomPaymentRowResponse> paymentHistory(@PathVariable Long roomId) {
         return paymentService.getRoomPaymentHistory(roomService.requireVisible(roomId));
     }

@@ -41,7 +41,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
       .finally(() => setBooting(false));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  
+
+  // Proactively refresh shortly before the access token expires (currently
+  // 300s), so returning to an idle tab doesn't surface a 401 on the next
+  // action. The 401 interceptors remain as a safety net. Timer resets on
+  // every new token (tokens changes) and is cleared on logout/unmount.
+  useEffect(() => {
+    if (!tokens?.expires_in) return;
+    const ms = Math.max((tokens.expires_in - 30) * 1000, 5_000);
+    const timer = setTimeout(() => {
+      refresh().catch(() => {});
+    }, ms);
+    return () => clearTimeout(timer);
+  }, [tokens]);
+
 const logout = async () => {
   await oidcLogout();
   navigate("/signed-out", { replace: true });

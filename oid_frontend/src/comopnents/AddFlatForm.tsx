@@ -12,7 +12,7 @@ function AddFlatForm() {
     const addNewFlat=useAddFlat()
 
     const [addFlat, setAddFlat] = useState<AddFlat>({
-        id: 1,
+        id: null,
         name: ""
     });
 
@@ -23,25 +23,35 @@ function AddFlatForm() {
     ) => {
         const { name, value } = e.target;
 
-        setAddFlat((prev) => ({
-            ...prev,
-            [name]: name === "houseId" ? Number(value) : value
-        }));
+        if (name === "id") {
+            setAddFlat((prev) => ({ ...prev, id: value === "" ? null : Number(value) }));
+        } else {
+            setAddFlat((prev) => ({ ...prev, name: value }));
+        }
     };
 
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
+        if (addFlat.id === null) {
+            toast.error("Please select a house first.");
+            return;
+        }
+
         addNewFlat.mutate(addFlat,{
-            onSuccess:(response)=>{
-                toast.success(response?.message);
+            // response is CreatedFlat (envelope unwrapped in houseApi), so the
+            // backend's message isn't available here — toast a fixed string.
+            onSuccess: () => {
+                toast.success("Flat added successfully");
                 setAddFlat({
-                    id:null,
-                    name:""
+                    id: null,
+                    name: ""
                 })
             },
-            onError:(error)=>{
-                toast.error(error?.response?.data?.message)
+            // error is typed AxiosError<{message:string}> via useAddFlat's
+            // generics; ?? covers network/refresh failures with no response.
+            onError: (error) => {
+                toast.error(error.response?.data?.message ?? "Could not add flat. Please try again.");
             }
         })
     };
@@ -58,7 +68,7 @@ function AddFlatForm() {
                     House
                     <select
                         className={field}
-                        value={addFlat.id}
+                        value={addFlat.id ?? ""}
                         name="id"
                         onChange={handleChange}
                     >

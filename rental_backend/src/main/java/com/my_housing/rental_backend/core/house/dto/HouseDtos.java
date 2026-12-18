@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 public final class HouseDtos {
     private HouseDtos() {}
 
@@ -29,6 +31,30 @@ public final class HouseDtos {
         private Long id;
         private String name;
         private String address;
+    }
+
+    /** One flat inside {@link HouseWithFlatsResponse}. Field names match the AddRoomForm mock. */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FlatRefResponse {
+        private Long id;
+        private String flatName;
+    }
+
+    /**
+     * House with its flats nested inside, for grouped dropdowns
+     * (e.g. the optgroup select in AddRoomForm). Houses without flats are omitted.
+     */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class HouseWithFlatsResponse {
+        private Long id;
+        private String houseName;
+        private List<FlatRefResponse> flats;
     }
 
     @Getter

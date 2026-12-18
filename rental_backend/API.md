@@ -17,15 +17,16 @@ Ids are numbers, money is whole rupees. Errors use the existing `ApiError` shape
 | GET | `/api/houses/{id}/flats` | FlatSummary[] |
 | GET | `/api/flats/{id}` | Flat |
 | GET | `/api/flats/options` | FlatOption[] (with houseName, for dropdowns) |
-| POST | `/api/rooms` | multipart: `flatId`, `roomName`/`name`, `roomPrice`/`monthlyRent`, `description`, `files`/`photos` → 201 Room |
-| GET | `/api/flats/{flatId}/rooms` | Room[] (with current tenant when rented) |
-| GET | `/api/rooms` | RoomOverview[] (all rooms + house/flat names) |
-| GET | `/api/rooms/{id}` | Room |
-| PUT | `/api/rooms/{id}/price` | `{amount}` → 204 (records PriceChange; unpaid current month follows) |
-| POST | `/api/rooms/prices` | `{roomIds[], amount}` → `{changed, unchanged}` (all-or-nothing) |
-| GET | `/api/rooms/{id}/price-history` | PriceChange[] newest first |
-| GET | `/api/rooms/{id}/tenancies` | Tenancy[] newest first |
-| GET | `/api/rooms/{id}/payment-history` | RoomPaymentRow[] all tenants, newest month first |
+| GET | `/api/house/with-flats` | HouseWithFlats[] grouped for optgroup dropdowns: `{id, houseName, flats:[{id, flatName}]}`; houses sorted by id, flats by id, houses without flats omitted (actual route is singular `/api/house`, unlike the plural paths above) |
+| POST | `/api/room` | multipart: `flatId`, `roomName`/`name`, `roomPrice`/`monthlyRent`, `description`, `files`/`photos` → 201 Room (actual route is singular `/api/room`, unlike the plural paths above) |
+| GET | `/api/room/flat/{flatId}` | Room[] (with current tenant when rented) |
+| GET | `/api/room` | RoomOverview[] (all rooms + house/flat names) |
+| GET | `/api/room/{id}` | Room |
+| PUT | `/api/room/{id}/price` | `{amount}` → 204 (records PriceChange; unpaid current month follows) |
+| POST | `/api/room/prices` | `{roomIds[], amount}` → `{changed, unchanged}` (all-or-nothing) |
+| GET | `/api/room/{id}/price-history` | PriceChange[] newest first |
+| GET | `/api/room/{id}/tenancies` | Tenancy[] newest first |
+| GET | `/api/room/{id}/payment-history` | RoomPaymentRow[] all tenants, newest month first |
 | POST | `/api/tenants` | multipart: `phone`, `email`, `username`/`fullName`, `image` → 201 `{tenant, defaultPassword}` (password returned once) |
 | GET | `/api/tenants` | TenantListItem[] (with current rooms) |
 | GET | `/api/tenants/{id}` | TenantAccount |
@@ -57,7 +58,12 @@ Ids are numbers, money is whole rupees. Errors use the existing `ApiError` shape
 | GET/POST | `/api/complaints` | tenant: own complaints; POST `{tenancyId, category, title, description}` |
 
 Tenant login: phone, email, or username + the generated password (first login forces a change).
-Photos/cards are stored under `app.upload-dir` (default `./uploads`) and served at `/uploads/...`.
+Photos/cards are stored under `app.upload-dir` (default `./uploads`, created at startup) and served at `/uploads/...`.
+Room photos (`POST /api/room` field `files`, aliases `photos`): JPG/PNG/WebP only, ≤5 MB each
+(multipart cap 10 MB/file), extension must match the MIME type; the first photo is the cover.
+Invalid type/size → 409 with an `ApiError` message, and any photos already saved for that
+request are deleted. Stored `photos` values are paths like `/uploads/rooms/<ts>_<id>.jpg` —
+prefix them with the backend origin (`http://localhost:8081`) when displaying.
 
 ## Frontend client
 

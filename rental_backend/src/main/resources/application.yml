@@ -26,6 +26,8 @@ logging:
     org.springframework.security.oauth2: TRACE
     org.springframework.security.oauth2.server.authorization: TRACE
 app:
+  # Upload root folder (created at startup by FileStorageService). Equivalent of
+  # "file.storage.path" in other projects; override with the UPLOAD_DIR env var.
   upload-dir: ${UPLOAD_DIR:./uploads}
   rental:
     # Day of the month by which rent is due (matches oid_frontend RENT_DUE_DAY).

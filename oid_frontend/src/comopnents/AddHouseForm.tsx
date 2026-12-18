@@ -18,19 +18,21 @@ function AddHouseForm() {
 
     const createHouseMutation = useCreateHouse();
 
-    const { data: propertyList=[], isPending, isError,  error,isFetching } = useHouses();
+    const { data: propertyList=[] } = useHouses();
 
     const handleFormSubmit = () => {
         createHouseMutation.mutate(addHome, {
-        onSuccess: (response) => {
-            toast.success(response?.message);
+        // response is CreatedHouse (envelope unwrapped in houseApi), so toast
+        // a fixed string; error is AxiosError-typed via useCreateHouse generics.
+        onSuccess: () => {
+            toast.success("House added successfully");
             setHome({
             name: "",
             address: "",
-            }); 
+            });
         },
         onError: (error) => {
-         toast.error(error?.response?.data?.message);
+         toast.error(error.response?.data?.message ?? "Could not add house. Please try again.");
         },
         });
 

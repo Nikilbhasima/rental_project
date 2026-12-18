@@ -54,11 +54,17 @@ public class RoomService {
             throw new ConflictException("This flat already has a room named \"" + cleanName + "\".");
         }
         List<String> photoUrls = new ArrayList<>();
-        if (files != null) {
-            for (MultipartFile file : files) {
-                String url = fileStorageService.storeImage(file, "rooms");
-                if (url != null) photoUrls.add(url);
+        try {
+            if (files != null) {
+                for (MultipartFile file : files) {
+                    String url = fileStorageService.storeImage(file, "rooms");
+                    if (url != null) photoUrls.add(url);
+                }
             }
+        } catch (RuntimeException e) {
+            // Files already written to disk are not undone by the DB rollback — remove them.
+            photoUrls.forEach(fileStorageService::deleteStoredFile);
+            throw e;
         }
         Room room = roomRepository.save(Room.builder()
                 .flat(flat).name(cleanName)

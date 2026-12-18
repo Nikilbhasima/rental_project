@@ -13,7 +13,23 @@ export interface CreateHouse {
 }
 
 export interface AddFlat{
-  id:number;
+  // Selected house id; null until the user picks a house in the dropdown.
+  id:number | null;
+  name: string;
+}
+
+// What POST /api/house actually returns (backend HouseResponse, envelope unwrapped in houseApi).
+export interface CreatedHouse {
+  id: number;
+  name: string;
+  address: string;
+}
+
+// What POST /api/flat/{houseId} actually returns (backend FlatResponse, envelope unwrapped in houseApi).
+// Note: different shape from Flat below, which is the list/summary shape from GET endpoints.
+export interface CreatedFlat {
+  id: number;
+  houseId: number;
   name: string;
 }
 
@@ -23,3 +39,17 @@ export interface Flat{
   roomCount:number;
   rentedRoomCount:number;
 }
+
+// One flat inside HouseWithFlat — matches backend GET /api/house/with-flats
+// exactly. Deliberately NOT AddFlat: these flats always have a real id.
+export interface FlatRef{
+  id:number;
+  flatName:string;
+}
+
+export interface HouseWithFlat{
+  id:number;
+  houseName:string;
+  flats:FlatRef[]
+}
+

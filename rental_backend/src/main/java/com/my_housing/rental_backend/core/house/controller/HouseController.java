@@ -28,6 +28,13 @@ public class HouseController {
         return houseService.list();
     }
 
+    /** Houses each with their flats nested inside — feeds the grouped (optgroup) flat dropdown in AddRoomForm. */
+    @GetMapping("/with-flats")
+    @MessageParameter(message = "Houses with flats fetched successfully")
+    List<HouseDtos.HouseWithFlatsResponse> listWithFlats() {
+        return houseService.listWithFlats();
+    }
+
     @GetMapping("/{id}")
     @MessageParameter(message = "House fetched successfully")
     HouseDtos.HouseResponse get(@PathVariable Long id) {

@@ -1,6 +1,13 @@
 
 export type Role = "super_admin" | "owner" | "tenant";
 
+
+export interface ApiResponse<T> {
+  message: string;
+  data: T;
+}
+
+
 export interface Session {
   role: Role;
   token: string;

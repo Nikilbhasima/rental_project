@@ -2,37 +2,8 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { field, primaryBtn } from "../lib/ui";
 import PhotoPicker from "./PhotoPicker";
-
-interface HouseDetail {
-    id: number;
-    houseName: string;
-    flats: FlatDetail[];
-}
-
-interface FlatDetail {
-    id: number;
-    flatName: string;
-}
-
-const houseDetailData: HouseDetail[] = [
-    {
-        id: 1,
-        houseName: "Green House",
-        flats: [
-            { id: 1, flatName: "Flat 1" },
-            { id: 2, flatName: "Flat 2" }
-        ]
-    },
-    {
-        id: 2,
-        houseName: "Lake Side View",
-        flats: [
-            { id: 3, flatName: "Flat 1" },
-            { id: 4, flatName: "Flat 2" },
-            { id: 5, flatName: "Flat 3" }
-        ]
-    }
-];
+import { useCreateRoom, useHouseWithFlat } from "../features/houses/houseQueries";
+import toast from "react-hot-toast";
 
 interface AddRoom {
     flatId: number | "";
@@ -51,6 +22,10 @@ function AddRoomForm() {
         roomPrice: "",
         description: ""
     });
+
+    const {data:houseWithFlat=[]}=useHouseWithFlat()
+
+    const createRoomMutation = useCreateRoom();
 
     // Handle input, select and textarea changes
     const handleChange = (
@@ -75,6 +50,11 @@ function AddRoomForm() {
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
+        if (addRoom.flatId === "") {
+            toast.error("Please select a flat first.");
+            return;
+        }
+
         // Create FormData only when submitting
         const formData = new FormData();
 
@@ -88,6 +68,25 @@ function AddRoomForm() {
             formData.append("files", photo);
         });
 
+        createRoomMutation.mutate(formData, {
+            // Created room (bare Room, no envelope) isn't displayed here, so
+            // toast a fixed string; houses query is invalidated in useCreateRoom.
+            onSuccess: () => {
+                toast.success("Room added successfully");
+                setAddRoom({
+                    flatId: "",
+                    roomName: "",
+                    roomPrice: "",
+                    description: ""
+                });
+                setPhotos([]);
+            },
+            // error is AxiosError-typed via useCreateRoom's generics; backend
+            // validation/conflict messages arrive as error.response.data.message.
+            onError: (error) => {
+                toast.error(error.response?.data?.message ?? "Could not add room. Please try again.");
+            }
+        });
     };
 
     return (
@@ -119,21 +118,10 @@ function AddRoomForm() {
                                 Choose a Flat
                             </option>
 
-                            {houseDetailData.map((house) => (
-                                <optgroup
-                                    key={house.id}
-                                    label={house.houseName}
-                                >
-                                    {house.flats.map((flat) => (
-                                        <option
-                                            key={flat.id}
-                                            value={flat.id}
-                                        >
-                                            {flat.flatName}
-                                        </option>
-                                    ))}
-                                </optgroup>
-                            ))}
+
+                            {houseWithFlat.map((data)=>(<optgroup key={data.id} label={data.houseName}>
+                                {data.flats.map((flat)=>(<option key={flat.id} value={flat.id}>{flat.flatName}</option>))}
+                            </optgroup>))}
                         </select>
                     </label>
 
@@ -203,8 +191,9 @@ function AddRoomForm() {
                     <button
                         type="submit"
                         className={primaryBtn}
+                        disabled={createRoomMutation.isPending}
                     >
-                        Add Room
+                        {createRoomMutation.isPending ? "Adding..." : "Add Room"}
                     </button>
                 </div>
 

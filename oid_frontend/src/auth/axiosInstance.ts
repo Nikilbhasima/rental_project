@@ -3,11 +3,13 @@ import axios from "axios";
 import { tokenStore } from "../auth/tokenStore";
 import { refresh } from "../auth/apiCall";
 
+// No default Content-Type header here on purpose: a default
+// "application/json" makes axios JSON-stringify FormData bodies (415 from
+// multipart endpoints like POST /api/room). Without it, axios adds
+// application/json automatically for plain-object bodies, and the browser
+// sets multipart/form-data + boundary itself for FormData.
 const axiosInstance = axios.create({
     baseURL: "http://localhost:8081",
-    headers: {
-        "Content-Type": "application/json",
-    },
 });
 
 // Add access token to every request

@@ -2,6 +2,7 @@ package com.my_housing.rental_backend.core.house.service;
 
 import com.my_housing.rental_backend.config.exception.custom.ConflictException;
 import com.my_housing.rental_backend.config.exception.custom.NotFoundException;
+import com.my_housing.rental_backend.core.flat.entity.Flat;
 import com.my_housing.rental_backend.core.flat.repo.FlatRepository;
 import com.my_housing.rental_backend.core.house.dto.HouseDtos;
 import com.my_housing.rental_backend.core.house.entity.House;
@@ -14,7 +15,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +51,30 @@ public class HouseService {
                 ? houseRepository.findAll().stream().sorted(java.util.Comparator.comparing(House::getId)).toList()
                 : houseRepository.findByOwnerOrderByIdAsc(user);
         return houses.stream().map(this::toSummary).toList();
+    }
+
+    /**
+     * Every visible house with its flats nested inside, for grouped dropdowns
+     * (AddRoomForm's optgroups). Owner sees only own houses, SUPER_ADMIN all.
+     * Houses sorted by id, flats sorted by id; houses without flats are omitted.
+     */
+    @Transactional(readOnly = true)
+    public List<HouseDtos.HouseWithFlatsResponse> listWithFlats() {
+        User user = currentUser.require();
+        List<Flat> flats = currentUser.isSuperAdmin(user)
+                ? flatRepository.findAll()
+                : flatRepository.findAllByHouseOwnerWithHouse(user);
+
+        Map<Long, HouseDtos.HouseWithFlatsResponse> byHouse = new LinkedHashMap<>();
+        flats.stream()
+                .sorted(Comparator.comparing((Flat f) -> f.getHouse().getId()).thenComparing(Flat::getId))
+                .forEach(f -> {
+                    House house = f.getHouse();
+                    HouseDtos.HouseWithFlatsResponse grouped = byHouse.computeIfAbsent(house.getId(),
+                            id -> new HouseDtos.HouseWithFlatsResponse(id, house.getName(), new ArrayList<>()));
+                    grouped.getFlats().add(new HouseDtos.FlatRefResponse(f.getId(), f.getName()));
+                });
+        return new ArrayList<>(byHouse.values());
     }
 
     @Transactional(readOnly = true)
