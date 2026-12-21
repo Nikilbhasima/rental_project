@@ -5,7 +5,12 @@ import DetailModal from "./DetailModal";
 
 type Tab = "details" | "payments" | "roomPayments" | "prices" | "history";
 
-function RoomModal({handleModalOpenClose}) {
+type RoomModalProps = {
+    handleModalOpenClose: () => void;
+};
+
+
+function RoomModal({handleModalOpenClose}:RoomModalProps) {
     const tab:{id:Tab,label:string,show:boolean}[]=[{
         id:"details",
         label:"Details",
