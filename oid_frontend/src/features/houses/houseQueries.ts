@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
-import { fetchHouses, createHouse, addFlat, getFlatList, getHouseWithFlat, createRoom } from "./houseApi";
+import { fetchHouses, createHouse, addFlat, getFlatList, getHouseWithFlat, createRoom, fetchRoomList } from "./houseApi";
 import type { AddFlat, CreateHouse, CreatedFlat, CreatedHouse } from "./houseTypes";
 import type { Room } from "../../api/types";
 
@@ -16,9 +16,6 @@ export function useHouses() {
 export function useCreateHouse() {
   const queryClient = useQueryClient();
 
-  // Generics <TData, TError, TVariables>: typing TError as AxiosError makes
-  // error.response?.data?.message type-safe in components (backend error
-  // body is { success, httpCode, message, errors }; we only need message).
   return useMutation<CreatedHouse, AxiosError<{ message: string }>, CreateHouse>({
     mutationFn: createHouse,
 
@@ -74,5 +71,16 @@ export function useHouseWithFlat(){
   return useQuery({
     queryKey:["houseWithFlat"],
     queryFn:()=>getHouseWithFlat()
+  })
+}
+
+export function useFetchRoomList(flatId:number){
+  return useQuery({
+    // Key must NOT be ["flats", flatId]: useFlats caches Flat[] under
+    // ["flats", houseId] — same shape, different id meaning, colliding payloads.
+    queryKey:["rooms",flatId],
+    queryFn:()=>fetchRoomList(flatId),
+    staleTime: 0,
+    gcTime: 0,
   })
 }

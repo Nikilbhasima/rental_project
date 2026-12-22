@@ -2,13 +2,15 @@ import { useState } from "react";
 import StatusBadge from "./StatusBadge"
 import PaymentsTab from "./PaymentsTab";
 import DetailModal from "./DetailModal";
+import PaymentHistoryModal from "./PaymentHistoryModal";
+import TenantHistoryModal from "./TenantHistoryModal";
+import PriceHistoryModal from "./PriceHistoryModal";
 
 type Tab = "details" | "payments" | "roomPayments" | "prices" | "history";
 
 type RoomModalProps = {
     handleModalOpenClose: () => void;
 };
-
 
 function RoomModal({handleModalOpenClose}:RoomModalProps) {
     const tab:{id:Tab,label:string,show:boolean}[]=[{
@@ -22,11 +24,6 @@ function RoomModal({handleModalOpenClose}:RoomModalProps) {
         show:true
     },
     {
-        id:"roomPayments",
-        label:"Payment history",
-        show:true
-    },
-    {
         id:"prices",
         label:"Price History",
         show:true
@@ -34,6 +31,11 @@ function RoomModal({handleModalOpenClose}:RoomModalProps) {
     {
         id:"history",
         label:"Past tenants",
+        show:true
+    },
+    {
+        id:"roomPayments",
+        label:"Payment history",
         show:true
     }]
 
@@ -67,14 +69,6 @@ function RoomModal({handleModalOpenClose}:RoomModalProps) {
 
 export default RoomModal
 
-function PaymentHistoryModal(){
-    return (<p>Payment History Modal</p>)
-}
 
-function PriceHistoryModal(){
-    return (<p>Price History Modal</p>)
-}
 
-function TenantHistoryModal(){
-    return (<p>Tenant History Modal</p>)
-}
+

@@ -62,8 +62,8 @@ Photos/cards are stored under `app.upload-dir` (default `./uploads`, created at 
 Room photos (`POST /api/room` field `files`, aliases `photos`): JPG/PNG/WebP only, ≤5 MB each
 (multipart cap 10 MB/file), extension must match the MIME type; the first photo is the cover.
 Invalid type/size → 409 with an `ApiError` message, and any photos already saved for that
-request are deleted. Stored `photos` values are paths like `/uploads/rooms/<ts>_<id>.jpg` —
-prefix them with the backend origin (`http://localhost:8081`) when displaying.
+request are deleted. `photos` in responses are absolute URLs
+(`http://localhost:8081/uploads/rooms/<ts>_<id>.jpg`, via `app.base-url`) — usable directly as `<img src>`.
 
 ## Frontend client
 

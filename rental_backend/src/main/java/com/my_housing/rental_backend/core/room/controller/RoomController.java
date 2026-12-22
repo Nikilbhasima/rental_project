@@ -1,5 +1,6 @@
 package com.my_housing.rental_backend.core.room.controller;
 
+import com.my_housing.rental_backend.config.response.MessageParameter;
 import com.my_housing.rental_backend.core.payment.dto.PaymentDtos;
 import com.my_housing.rental_backend.core.payment.service.PaymentService;
 import com.my_housing.rental_backend.core.room.dto.RoomDtos;
@@ -56,6 +57,7 @@ public class RoomController {
     // unreachable routes like /api/room/api/rooms).
 
     @GetMapping("/flat/{flatId}")
+    @MessageParameter(message = "Room has been fetched successfully")
     List<RoomDtos.RoomResponse> listByFlat(@PathVariable Long flatId) {
         return roomService.listByFlat(flatId);
     }

@@ -191,6 +191,6 @@ public class RoomService {
         }
         return new RoomDtos.RoomResponse(room.getId(), room.getFlat().getId(), room.getName(), room.getDescription(),
                 room.getMonthlyRent(), room.getStatus(),
-                room.getPhotos() == null ? List.of() : List.copyOf(room.getPhotos()), tenant);
+                fileStorageService.toAbsoluteUrls(room.getPhotos()), tenant);
     }
 }

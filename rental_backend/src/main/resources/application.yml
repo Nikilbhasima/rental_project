@@ -29,6 +29,9 @@ app:
   # Upload root folder (created at startup by FileStorageService). Equivalent of
   # "file.storage.path" in other projects; override with the UPLOAD_DIR env var.
   upload-dir: ${UPLOAD_DIR:./uploads}
+  # Public origin prefixed to stored upload paths (/uploads/...) in API
+  # responses, so photo fields are absolute URLs the frontend can use as-is.
+  base-url: ${APP_BASE_URL:http://localhost:8081}
   rental:
     # Day of the month by which rent is due (matches oid_frontend RENT_DUE_DAY).
     rent-due-day: 5

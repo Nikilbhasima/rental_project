@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -107,6 +108,16 @@ class FileStorageServiceTest {
         Path stored = tempDir.resolve(relative).normalize();
         assertThat(stored).startsWith(tempDir.normalize());
         assertThat(Files.exists(stored)).isTrue();
+    }
+
+    @Test
+    void toAbsoluteUrls_prefixesRelativePathsAndLeavesAbsoluteOnes() {
+        assertThat(service.toAbsoluteUrls(List.of("/uploads/rooms/a.jpg")))
+                .containsExactly("http://localhost:8081/uploads/rooms/a.jpg");
+        assertThat(service.toAbsoluteUrls(List.of("https://cdn.example.com/a.jpg")))
+                .containsExactly("https://cdn.example.com/a.jpg");
+        assertThat(service.toAbsoluteUrls(null)).isEmpty();
+        assertThat(service.toAbsoluteUrls(List.of())).isEmpty();
     }
 
     @Test

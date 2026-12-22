@@ -78,7 +78,7 @@ public class TenantPortalService {
                     var house = flat.getHouse();
                     return new TenantDtos.MyRoomResponse(t.getId(), room.getId(), room.getName(), flat.getName(),
                             house.getName(), house.getAddress(), room.getDescription(),
-                            room.getPhotos() == null ? List.of() : List.copyOf(room.getPhotos()),
+                            fileStorageService.toAbsoluteUrls(room.getPhotos()),
                             room.getMonthlyRent(), t.getStartDate(), t.getAdvancePaid());
                 })
                 .toList();

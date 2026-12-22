@@ -65,6 +65,11 @@ class RoomCreateServiceTest {
         when(flatService.requireVisible(7L)).thenReturn(flat);
         when(fileStorageService.storeImage(any(MultipartFile.class), anyString()))
                 .thenReturn("/uploads/rooms/1_a.jpg", "/uploads/rooms/2_b.jpg");
+        // Response mapping prefixes stored relative paths with app.base-url.
+        when(fileStorageService.toAbsoluteUrls(any())).thenAnswer(inv -> {
+            List<String> paths = inv.getArgument(0);
+            return paths.stream().map(p -> "http://localhost:8081" + p).toList();
+        });
         when(roomRepository.save(any(Room.class))).thenAnswer(inv -> inv.getArgument(0));
 
         var created = service.create(7L, "  Room 101  ", "  Sunny corner room  ", 15000L,
@@ -80,7 +85,9 @@ class RoomCreateServiceTest {
         assertThat(saved.getStatus()).isEqualTo(RoomStatus.VACANT);
         assertThat(saved.getPhotos()).containsExactly("/uploads/rooms/1_a.jpg", "/uploads/rooms/2_b.jpg");
 
-        assertThat(created.photos()).containsExactly("/uploads/rooms/1_a.jpg", "/uploads/rooms/2_b.jpg");
+        // Response DTO photos are absolute; the entity above stays relative.
+        assertThat(created.photos()).containsExactly(
+                "http://localhost:8081/uploads/rooms/1_a.jpg", "http://localhost:8081/uploads/rooms/2_b.jpg");
         assertThat(created.status()).isEqualTo(RoomStatus.VACANT);
         assertThat(created.tenant()).isNull();
 

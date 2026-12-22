@@ -43,8 +43,8 @@ export default function App() {
       <Route element={<RoleRoute role="owner" />}>
         <Route element={<Layout />}>
           <Route path="/houses" element={<HousesPage />} />
-          <Route path="/houses/:houseId" element={<HouseFlatsPage/>} />
-          <Route path="/houses/:houseId/flats/:flatId" element={<FlatRoomsPage />} />
+          <Route path="/houses/:houseId/:houseName/:location" element={<HouseFlatsPage/>} />
+          <Route path="/houses/houseId/flats/:flatId/:flatName" element={<FlatRoomsPage />} />
           <Route path="/add" element={<AddProptertyPage />} />
           <Route path="/prices" element={<Blank title="Room prices" />} />
           <Route path="/assign" element={<Blank title="Assign rooms" />} />

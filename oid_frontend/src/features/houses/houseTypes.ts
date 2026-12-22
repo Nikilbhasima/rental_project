@@ -1,3 +1,5 @@
+import type { RoomStatus, RoomTenant } from "../../api/types";
+
 export interface House {
   id: number;
   name: string;
@@ -50,6 +52,17 @@ export interface FlatRef{
 export interface HouseWithFlat{
   id:number;
   houseName:string;
-  flats:FlatRef[]
+  flats:FlatRef[] 
 }
 
+export interface RoomList{
+  id:number;
+  flatId:number;
+  name:string;
+  description:string | null;
+  monthlyRent:number;
+  status:RoomStatus;
+  photos:string[];
+  // Backend sends the tenant object (RoomTenantResponse) or null when vacant.
+  tenant:RoomTenant | null
+}

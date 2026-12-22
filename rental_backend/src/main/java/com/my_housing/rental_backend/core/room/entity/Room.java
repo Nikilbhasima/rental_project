@@ -42,7 +42,7 @@ public class Room extends AuditableEntity {
     @Column(nullable = false, length = 20)
     private RoomStatus status = RoomStatus.VACANT;
 
-    /** Public URL paths (/uploads/rooms/...). The first photo is the cover. */
+    /** Stored relative paths (/uploads/rooms/...); API responses prefix app.base-url to make them absolute. The first photo is the cover. */
     @Builder.Default
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "room_photos", joinColumns = @JoinColumn(name = "room_id"))

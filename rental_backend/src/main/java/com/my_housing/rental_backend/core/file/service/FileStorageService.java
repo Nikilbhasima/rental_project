@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -51,6 +52,10 @@ public class FileStorageService {
 
     private final String uploadDirectory;
     private final Path uploadPath;
+
+    /** Public origin used to turn stored relative upload paths into absolute URLs in API responses. */
+    @Value("${app.base-url:http://localhost:8081}")
+    private String baseUrl = "http://localhost:8081";
 
     public FileStorageService(@Value("${app.upload-dir:./uploads}") String uploadDir) {
         this.uploadDirectory = uploadDir == null ? "" : uploadDir.trim();
@@ -156,6 +161,27 @@ public class FileStorageService {
         // Unlike the pasted version this keeps the "/uploads/" prefix, which is the
         // URL the Room/User entities store and UploadsWebConfig serves.
         return folder + "/" + uniqueFileName;
+    }
+
+    /**
+     * Prefixes a stored relative path ({@code /uploads/...}) with {@code app.base-url},
+     * so API responses carry absolute URLs. Already-absolute URLs pass through unchanged.
+     * Storage stays relative — only the response representation is absolute.
+     */
+    public String toAbsoluteUrl(String storedPath) {
+        if (storedPath == null || storedPath.isBlank()
+                || storedPath.startsWith("http://") || storedPath.startsWith("https://")) {
+            return storedPath;
+        }
+        String base = baseUrl == null ? "" : baseUrl.replaceAll("/+$", "");
+        return base + (storedPath.startsWith("/") ? storedPath : "/" + storedPath);
+    }
+
+    public List<String> toAbsoluteUrls(List<String> storedPaths) {
+        if (storedPaths == null || storedPaths.isEmpty()) {
+            return List.of();
+        }
+        return storedPaths.stream().map(this::toAbsoluteUrl).toList();
     }
 
     /** Deletes a previously stored file by its public URL. Used to clean up when a later file in the same request fails. */

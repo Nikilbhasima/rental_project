@@ -1,7 +1,9 @@
-import { useNavigate } from "react-router"
+import { useNavigate, useParams } from "react-router"
 import RoomCard from "../../comopnents/RoomCard";
 import RoomModal from "../../comopnents/RoomModal";
 import { useState } from "react";
+import { useFetchRoomList } from "../../features/houses/houseQueries";
+import type { RoomList } from "../../features/houses/houseTypes";
 
 function FlatRoomsPage() {
     const navigate=useNavigate();
@@ -9,20 +11,21 @@ function FlatRoomsPage() {
     const handleModalOpenClose=()=>{
         setOpen(!open)
     }
+    const useParam=useParams()
+    const {data:listData=[]}=useFetchRoomList(Number(useParam.flatId))
+    console.log("data+",listData)
+    
   return (
     <div>
         <p 
         onClick={()=> navigate(-1)}
         className="text-sm mb-3 hover:underline"
-        >Go Back to Green View House</p>
-        <h1 className="text-2xl font-semibold mb-3">Flat 1</h1>
+        >Go Back</p>
+        <h1 className="text-2xl font-semibold mb-3">{useParam.flatName}</h1>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <RoomCard handleModalOpenClose={handleModalOpenClose}/>
-            <RoomCard handleModalOpenClose={handleModalOpenClose}/>
-            <RoomCard handleModalOpenClose={handleModalOpenClose}/>
-            <RoomCard handleModalOpenClose={handleModalOpenClose}/>
-            <RoomCard handleModalOpenClose={handleModalOpenClose}/>
-            <RoomCard handleModalOpenClose={handleModalOpenClose}/>
+          {listData.map((payload:RoomList)=>(            
+            <RoomCard handleModalOpenClose={handleModalOpenClose} roomList={payload}/>
+        ))}
         </div>
       {open && <RoomModal handleModalOpenClose={handleModalOpenClose}/>} 
     </div>

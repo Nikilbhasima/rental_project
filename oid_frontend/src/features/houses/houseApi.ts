@@ -1,4 +1,4 @@
-import type { House, CreateHouse, Flat, AddFlat, HouseWithFlat, CreatedHouse, CreatedFlat } from "./houseTypes";
+import type { House, CreateHouse, Flat, AddFlat, HouseWithFlat, CreatedHouse, CreatedFlat, RoomList } from "./houseTypes";
 import { BASE_URL } from "../../lib/config";
 import type { ApiResponse, Room } from "../../api/types";
 import axiosInstance from "../../auth/axiosInstance";
@@ -65,4 +65,12 @@ export async function getHouseWithFlat():Promise<HouseWithFlat[]>{
 
 export async function addRoom():Promise<void>{
        await axiosInstance.get<ApiResponse<HouseWithFlat[]>>(`${ROOM_BASE_URL}/with-flats`)
+}
+
+export async function fetchRoomList(flatId:number): Promise<RoomList[]> {
+
+  const response=await axiosInstance.get<ApiResponse<RoomList[]>>(`${ROOM_BASE_URL}/flat/${flatId}`)
+
+  return response?.data?.data;
+
 }
