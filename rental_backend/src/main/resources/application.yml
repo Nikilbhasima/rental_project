@@ -1,7 +1,7 @@
 spring:
   datasource:
-#    url: jdbc:postgresql://localhost:5432/housing_db
-    url: jdbc:postgresql://localhost:5434/housing_db
+    url: jdbc:postgresql://localhost:5432/housing_db
+#    url: jdbc:postgresql://localhost:5434/housing_db
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
@@ -28,7 +28,7 @@ logging:
 app:
   # Upload root folder (created at startup by FileStorageService). Equivalent of
   # "file.storage.path" in other projects; override with the UPLOAD_DIR env var.
-  upload-dir: ${UPLOAD_DIR:./uploads}
+  upload-dir: ${UPLOAD_DIR:D:/uploads}
   # Public origin prefixed to stored upload paths (/uploads/...) in API
   # responses, so photo fields are absolute URLs the frontend can use as-is.
   base-url: ${APP_BASE_URL:http://localhost:8081}
@@ -50,8 +50,8 @@ app:
     allowed-origins: http://localhost:3000
   jwk:
     active:
-#      private-key: ${JWK_PRIVATE_KEY:file:D:/project/rental_project/auth-server-keys/key-2026-10.private.pem}
-      private-key: ${JWK_PRIVATE_KEY:file:/home/chhatra/oidc/auth-server-keys/key-2026-10.private.pem}
+      private-key: ${JWK_PRIVATE_KEY:file:D:/project/rental_project/auth-server-keys/key-2026-10.private.pem}
+#      private-key: ${JWK_PRIVATE_KEY:file:/home/chhatra/oidc/auth-server-keys/key-2026-10.private.pem}
 #    published:
 #      - public-key: ${JWK_PUBLIC_KEY:file:/home/yenya/Desktop/projects/oidc/auth-server-keys/key-2026-07.public.pem} --while rotating the key
 

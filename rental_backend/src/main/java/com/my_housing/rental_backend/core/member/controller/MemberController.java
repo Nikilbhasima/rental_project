@@ -1,14 +1,14 @@
 package com.my_housing.rental_backend.core.member.controller;
 
+import com.my_housing.rental_backend.config.response.MessageParameter;
 import com.my_housing.rental_backend.core.member.dto.MemberDtos;
 import com.my_housing.rental_backend.core.member.service.MemberService;
 import com.my_housing.rental_backend.security.CurrentUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -20,24 +20,27 @@ public class MemberController {
     private final CurrentUser currentUser;
 
     @GetMapping
+    @MessageParameter(message = "Members fetched successfully")
     List<MemberDtos.MemberResponse> list() {
         return memberService.list(currentUser.require());
     }
 
     @PostMapping
-    ResponseEntity<MemberDtos.MemberResponse> add(@Valid @RequestBody MemberDtos.MemberRequest req) {
-        var created = memberService.add(currentUser.require(), req);
-        return ResponseEntity.created(URI.create("/api/me/members/" + created.id())).body(created);
+    @ResponseStatus(HttpStatus.CREATED)
+    @MessageParameter(message = "Member added successfully")
+    MemberDtos.MemberResponse add(@Valid @RequestBody MemberDtos.MemberRequest req) {
+        return memberService.add(currentUser.require(), req);
     }
 
     @PutMapping("/{id}")
+    @MessageParameter(message = "Member updated successfully")
     MemberDtos.MemberResponse update(@PathVariable Long id, @Valid @RequestBody MemberDtos.MemberRequest req) {
         return memberService.update(currentUser.require(), id, req);
     }
 
     @DeleteMapping("/{id}")
-    ResponseEntity<Void> remove(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(@PathVariable Long id) {
         memberService.remove(currentUser.require(), id);
-        return ResponseEntity.noContent().build();
     }
 }

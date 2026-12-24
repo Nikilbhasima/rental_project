@@ -1,6 +1,7 @@
 package com.my_housing.rental_backend.core.payment.controller;
 
 import com.my_housing.rental_backend.config.exception.custom.NotFoundException;
+import com.my_housing.rental_backend.config.response.MessageParameter;
 import com.my_housing.rental_backend.core.payment.dto.PaymentDtos;
 import com.my_housing.rental_backend.core.payment.repo.PaymentRepository;
 import com.my_housing.rental_backend.core.payment.service.PaymentService;
@@ -9,7 +10,7 @@ import com.my_housing.rental_backend.enums.BillType;
 import com.my_housing.rental_backend.security.CurrentUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public class PaymentController {
     private final CurrentUser currentUser;
 
     @GetMapping("/api/tenancies/{tenancyId}/payments")
+    @MessageParameter(message = "Payments fetched successfully")
     List<PaymentDtos.PaymentResponse> getPayments(@PathVariable Long tenancyId) {
         // Owner only (security chain). Check the tenancy's room belongs to this owner.
         var tenancy = paymentService.requireTenancy(tenancyId);
@@ -32,14 +34,15 @@ public class PaymentController {
     }
 
     @PostMapping("/api/tenancies/{tenancyId}/bills")
-    ResponseEntity<Void> addBill(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.AddBillRequest req) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void addBill(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.AddBillRequest req) {
         var tenancy = paymentService.requireTenancy(tenancyId);
         roomService.requireVisible(tenancy.getRoom().getId());
         paymentService.addBill(tenancyId, req);
-        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/api/payments/{paymentId}/bills/{type}")
+    @MessageParameter(message = "Bill updated successfully")
     PaymentDtos.PaymentResponse updateBill(@PathVariable Long paymentId, @PathVariable String type,
                                            @Valid @RequestBody PaymentDtos.UpdateBillRequest req) {
         BillType billType;
@@ -55,10 +58,10 @@ public class PaymentController {
     }
 
     @PostMapping("/api/tenancies/{tenancyId}/rent-payments")
-    ResponseEntity<Void> recordRent(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.RecordRentRequest req) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void recordRent(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.RecordRentRequest req) {
         var tenancy = paymentService.requireTenancy(tenancyId);
         roomService.requireVisible(tenancy.getRoom().getId());
         paymentService.recordRentPayment(tenancyId, req);
-        return ResponseEntity.noContent().build();
     }
 }

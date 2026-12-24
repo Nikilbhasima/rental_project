@@ -47,6 +47,7 @@ public class TenantPortalService {
     private final PriceChangeRepository priceChangeRepository;
     private final ComplaintRepository complaintRepository;
     private final PaymentService paymentService;
+    private final TenantService tenantService;
     private final FileStorageService fileStorageService;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
@@ -144,7 +145,7 @@ public class TenantPortalService {
     // ---------- profile ----------
 
     public TenantDtos.TenantAccountResponse getMyProfile(User tenant) {
-        return TenantService.toAccount(tenant);
+        return tenantService.toAccount(tenant);
     }
 
     @Transactional
@@ -173,7 +174,7 @@ public class TenantPortalService {
         if (cardUrl != null) {
             tenant.setCitizenshipCardUrl(cardUrl);
         }
-        return TenantService.toAccount(tenant);
+        return tenantService.toAccount(tenant);
     }
 
     @Transactional

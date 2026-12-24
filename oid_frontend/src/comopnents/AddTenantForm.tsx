@@ -2,14 +2,9 @@
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { field, primaryBtn } from "../lib/ui";
-import { registerTenant } from "../api/api";
-
-export interface CreateTenant {
-    phone: string;
-    username: string;
-    email: string;
-    image: File | null;
-}
+import { useRegisterTenant } from "../features/tenants/tenantQueries";
+import type { CreateTenant } from "../api/types";
+import toast from "react-hot-toast";
 
 function AddTenantForm() {
 
@@ -38,26 +33,22 @@ function AddTenantForm() {
         }));
     };
 
+    const registerTenantMutation = useRegisterTenant();
+
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        const data = new FormData();
-
-        data.append("phone", formData.phone);
-        data.append("username", formData.username);
-        data.append("email", formData.email);
-
-        if (formData.image) {
-            data.append("image", formData.image);
-        }
-
-        // Send FormData to Spring Boot using Axios
-        // await axios.post("/api/tenants/register", data);
-
-        registerTenant(data)
-
-        console.log("Form submitted",data);
-        console.log("form data:",formData)
+        // registerTenant (tenantApi) builds the multipart FormData — all
+        // fields + citizenship photo in one form — from this state object.
+        registerTenantMutation.mutate(formData, {
+            onSuccess: (data) => {
+                toast.success(`Tenant added successfully. Default password: ${data.defaultPassword}`);
+                setFormData({ phone: "", username: "", email: "", image: null });
+            },
+            onError: (error) => {
+                toast.error(error.response?.data?.message ?? "Could not add tenant. Please try again.");
+            },
+        });
     };
 
     return (
@@ -135,9 +126,10 @@ function AddTenantForm() {
 
             <button
                 type="submit"
-                className={`${primaryBtn} mt-5`}
+                disabled={registerTenantMutation.isPending}
+                className={`${primaryBtn} mt-5 disabled:opacity-50`}
             >
-                Create Account
+                {registerTenantMutation.isPending ? "Creating..." : "Create Account"}
             </button>
         </form>
     );

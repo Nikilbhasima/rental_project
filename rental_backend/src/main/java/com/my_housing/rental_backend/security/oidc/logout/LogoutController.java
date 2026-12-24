@@ -2,17 +2,19 @@ package com.my_housing.rental_backend.security.oidc.logout;
 
 import com.my_housing.rental_backend.security.oidc.interceptor.RefreshCookieProperties;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
@@ -28,8 +30,10 @@ public class LogoutController {
     private final RefreshCookieProperties cookieProperties;
 
     @PostMapping(PATH)
-    ResponseEntity<Void> logout(HttpServletRequest request,
-                                @CookieValue(name = "refresh_token", required = false) String refreshToken) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void logout(HttpServletRequest request,
+                HttpServletResponse response,
+                @CookieValue(name = "refresh_token", required = false) String refreshToken) {
 
         // 1. Revoke: deleting the authorization invalidates the refresh token, the access token
         //    (/userinfo checks the store) and the whole token family.
@@ -58,8 +62,6 @@ public class LogoutController {
                 .maxAge(Duration.ZERO)
                 .build();
 
-        return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, cleared.toString())
-                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cleared.toString());
     }
 }

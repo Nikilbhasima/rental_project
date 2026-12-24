@@ -9,12 +9,11 @@ import com.my_housing.rental_backend.core.tenancy.dto.TenancyDtos;
 import com.my_housing.rental_backend.core.tenancy.service.TenancyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,7 +31,9 @@ public class RoomController {
      * (flatId, roomName, roomPrice, description, files) and the aliases name/monthlyRent/photos.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<RoomDtos.RoomResponse> create(
+    @ResponseStatus(HttpStatus.CREATED)
+    @MessageParameter(message = "Room added successfully")
+    RoomDtos.RoomResponse create(
             @RequestParam Long flatId,
             @RequestParam(value = "roomName", required = false) String roomName,
             @RequestParam(value = "name", required = false) String name,
@@ -44,12 +45,11 @@ public class RoomController {
         List<MultipartFile> all = new ArrayList<>();
         if (files != null) all.addAll(files);
         if (photos != null) all.addAll(photos);
-        var created = roomService.create(flatId,
+        return roomService.create(flatId,
                 roomName != null ? roomName : name,
                 description,
                 roomPrice != null ? roomPrice : monthlyRent,
                 all);
-        return ResponseEntity.created(URI.create("/api/room/" + created.id())).body(created);
     }
 
     // NOTE: method paths are relative to the class-level "/api/room" — Spring
@@ -63,37 +63,43 @@ public class RoomController {
     }
 
     @GetMapping
+    @MessageParameter(message = "Rooms fetched successfully")
     List<RoomDtos.RoomOverviewResponse> overview() {
         return roomService.overview();
     }
 
     @GetMapping("/{roomId}")
+    @MessageParameter(message = "Room fetched successfully")
     RoomDtos.RoomResponse get(@PathVariable Long roomId) {
         return roomService.get(roomId);
     }
 
     @PutMapping("/{roomId}/price")
-    ResponseEntity<Void> updatePrice(@PathVariable Long roomId, @Valid @RequestBody RoomDtos.UpdatePriceRequest req) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void updatePrice(@PathVariable Long roomId, @Valid @RequestBody RoomDtos.UpdatePriceRequest req) {
         roomService.updatePrice(roomId, req.amount());
-        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/prices")
+    @MessageParameter(message = "Room prices updated successfully")
     RoomDtos.BulkPriceResponse updatePrices(@Valid @RequestBody RoomDtos.BulkPriceRequest req) {
         return roomService.updatePrices(req.roomIds(), req.amount());
     }
 
     @GetMapping("/{roomId}/price-history")
+    @MessageParameter(message = "Room price history fetched successfully")
     List<RoomDtos.PriceChangeResponse> priceHistory(@PathVariable Long roomId) {
         return roomService.priceHistory(roomId);
     }
 
     @GetMapping("/{roomId}/tenancies")
+    @MessageParameter(message = "Room tenancies fetched successfully")
     List<TenancyDtos.TenancyResponse> tenancies(@PathVariable Long roomId) {
         return tenancyService.getTenancies(roomId);
     }
 
     @GetMapping("/{roomId}/payment-history")
+    @MessageParameter(message = "Room payment history fetched successfully")
     List<PaymentDtos.RoomPaymentRowResponse> paymentHistory(@PathVariable Long roomId) {
         return paymentService.getRoomPaymentHistory(roomService.requireVisible(roomId));
     }

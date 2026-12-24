@@ -24,7 +24,9 @@ import java.util.regex.Pattern;
 
 /**
  * Tenant login accounts, created by the owner with phone + email.
- * A generated password is returned once; the tenant must change it at first login.
+ * Every new tenant starts with the shared default password {@code "password"}
+ * (BCrypt-encoded before storage and returned once in the create response);
+ * the tenant must change it at first login ({@code mustChangePassword}).
  */
 @Service
 @RequiredArgsConstructor
@@ -34,7 +36,8 @@ public class TenantService {
     private static final Pattern PHONE = Pattern.compile("^\\+?\\d{7,15}$");
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]{2,49}$");
-    private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    /** Fixed starting password for owner-created tenant accounts. Stored only as a BCrypt hash. */
+    public static final String DEFAULT_PASSWORD = "password";
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -49,12 +52,9 @@ public class TenantService {
         return phone == null ? "" : phone.replace(" ", "").replace("-", "");
     }
 
+    /** The starting password assigned to every newly created tenant. */
     public String makePassword() {
-        StringBuilder sb = new StringBuilder(12);
-        for (int i = 0; i < 12; i++) {
-            sb.append(PASSWORD_CHARS.charAt(secureRandom.nextInt(PASSWORD_CHARS.length())));
-        }
-        return sb.toString();
+        return DEFAULT_PASSWORD;
     }
 
     /**
@@ -145,9 +145,11 @@ public class TenantService {
 
     // ---------- mapping ----------
 
-    public static TenantDtos.TenantAccountResponse toAccount(User u) {
+    /** Image paths are returned absolute (app.base-url + stored path), like room photos. */
+    public TenantDtos.TenantAccountResponse toAccount(User u) {
+        String cardUrl = fileStorageService.toAbsoluteUrl(u.getCitizenshipCardUrl());
         return new TenantDtos.TenantAccountResponse(u.getId(), u.getPhone(), u.getEmail(), u.getUsername(), u.getFullName(),
-                u.getCitizenshipCardUrl(), u.getCitizenshipCardUrl(),
+                cardUrl, cardUrl,
                 u.isEnabled(), u.isMustChangePassword(),
                 u.getDateOfBirth(), u.getAddress(), u.getOccupation(),
                 u.getEmergencyName(), u.getEmergencyPhone(), u.getCitizenshipNumber());
@@ -160,8 +162,9 @@ public class TenantService {
                         t.getRoom().getFlat().getHouse().getId(), t.getRoom().getName(),
                         t.getRoom().getFlat().getName(), t.getRoom().getFlat().getHouse().getName()))
                 .toList();
+        String cardUrl = fileStorageService.toAbsoluteUrl(u.getCitizenshipCardUrl());
         return new TenantDtos.TenantListItemResponse(u.getId(), u.getPhone(), u.getEmail(), u.getUsername(), u.getFullName(),
-                u.getCitizenshipCardUrl(), u.getCitizenshipCardUrl(),
+                cardUrl, cardUrl,
                 u.isEnabled(), u.isMustChangePassword(),
                 u.getDateOfBirth(), u.getAddress(), u.getOccupation(),
                 u.getEmergencyName(), u.getEmergencyPhone(), u.getCitizenshipNumber(), rooms);

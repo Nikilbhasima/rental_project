@@ -1,17 +1,17 @@
 package com.my_housing.rental_backend.core.tenant.controller;
 
+import com.my_housing.rental_backend.config.response.MessageParameter;
 import com.my_housing.rental_backend.core.tenancy.dto.TenancyDtos;
 import com.my_housing.rental_backend.core.tenancy.service.TenancyService;
 import com.my_housing.rental_backend.core.tenant.dto.TenantDtos;
 import com.my_housing.rental_backend.core.tenant.service.TenantService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -24,11 +24,16 @@ public class TenantController {
     private final TenancyService tenancyService;
 
     /**
-     * Owner creates a tenant login account (multipart: phone, email, username/fullName, image).
-     * The generated password is returned once in {@code defaultPassword}.
+     * Owner creates a tenant login account (multipart/form-data: {@code phone}, {@code email},
+     * {@code username}/{@code fullName}, and the citizenship card photo as {@code image}
+     * — aliases {@code citizenshipCard}, {@code file}).
+     * The tenant starts with the default password {@code "password"}, returned once in
+     * {@code defaultPassword}; they must change it at first login.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ResponseEntity<TenantDtos.CreatedTenantResponse> create(
+    @ResponseStatus(HttpStatus.CREATED)
+    @MessageParameter(message = "Tenant added successfully")
+    TenantDtos.CreatedTenantResponse create(
             @RequestParam String phone,
             @RequestParam String email,
             @RequestParam(value = "username", required = false) String username,
@@ -39,36 +44,39 @@ public class TenantController {
         MultipartFile card = image != null && !image.isEmpty() ? image
                 : citizenshipCard != null && !citizenshipCard.isEmpty() ? citizenshipCard : file;
         var created = tenantService.createTenant(phone, email, fullName != null ? fullName : username, card);
-        var body = new TenantDtos.CreatedTenantResponse(TenantService.toAccount(created.user()), created.defaultPassword());
-        return ResponseEntity.created(URI.create("/api/tenants/" + created.user().getId())).body(body);
+        return new TenantDtos.CreatedTenantResponse(tenantService.toAccount(created.user()), created.defaultPassword());
     }
 
     @GetMapping
+    @MessageParameter(message = "Tenants fetched successfully")
     List<TenantDtos.TenantListItemResponse> list() {
         return tenantService.listTenants();
     }
 
     @GetMapping("/{id}")
+    @MessageParameter(message = "Tenant fetched successfully")
     TenantDtos.TenantAccountResponse get(@PathVariable Long id) {
         return tenantService.getTenant(id);
     }
 
     @PatchMapping("/{id}/active")
-    ResponseEntity<Void> setActive(@PathVariable Long id, @RequestBody TenantDtos.SetActiveRequest req) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setActive(@PathVariable Long id, @RequestBody TenantDtos.SetActiveRequest req) {
         if (req == null || req.active() == null) {
-            return ResponseEntity.badRequest().build();
+            throw new IllegalArgumentException("active is required.");
         }
         tenantService.setActive(id, req.active());
-        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/assign-rooms")
+    @MessageParameter(message = "Rooms assigned successfully")
     TenancyDtos.AssignRoomsResponse assignRooms(@PathVariable Long id,
                                                 @Valid @RequestBody TenancyDtos.AssignRoomsRequest req) {
         return tenancyService.assignRooms(id, req.startDate(), req.items());
     }
 
     @PatchMapping("/tenancies/{tenancyId}/end")
+    @MessageParameter(message = "Tenancy ended successfully")
     TenancyDtos.TenancyResponse endTenancy(@PathVariable Long tenancyId,
                                            @RequestBody(required = false) EndTenancyRequest req) {
         LocalDate endDate = req != null && req.endDate() != null ? req.endDate() : null;

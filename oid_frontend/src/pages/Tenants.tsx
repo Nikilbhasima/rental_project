@@ -1,12 +1,17 @@
 import { useState } from "react"
 import AddTenantForm from "../comopnents/AddTenantForm"
 import TenantRow from "../comopnents/TenantRow"
+import { useGetAllTenant } from "../features/tenants/tenantQueries"
 
 function Tenants() {
   const filters=[{id:1,name:"All Tenant"},{id:2,name:"Bahkha House"},{id:3,name:"Bappa House"}]
   const [filter,setFilter]=useState<number>(1)
 
-  const [tenantList]=useState([1,2,3,4,5,6,7,8])
+  const {data:tenantList=[]}=useGetAllTenant()
+
+  console.log("tenant list:",tenantList)
+
+  // const [tenantList]=useState([1,2,3,4,5,6,7,8])
   return (
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">Tenants</h1>
@@ -27,8 +32,8 @@ function Tenants() {
         </div>
 
         <ul className="space-y-3">
-          {tenantList.map((_data,index)=>{
-            return <TenantRow key={index}/>
+          {tenantList.map((data,index)=>{
+            return <TenantRow key={index} tenant={data}/>
           })}
         </ul>
      

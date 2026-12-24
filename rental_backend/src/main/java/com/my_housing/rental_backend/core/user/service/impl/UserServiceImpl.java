@@ -8,9 +8,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Legacy entry point used by oid_frontend: POST /user/register (multipart).
- * Delegates to TenantService so the account gets the TENANT role and a generated
- * password (previously this created an OWNER with the hard-coded password "password").
+ * Legacy entry point used by oid_frontend: POST /user/register and
+ * POST /user/register-client (both multipart/form-data).
+ * Delegates to TenantService so the account gets the TENANT role and the shared
+ * default password "password" (returned once; the tenant must change it at first
+ * login). Previously this created an OWNER account instead.
  */
 @Service
 @RequiredArgsConstructor

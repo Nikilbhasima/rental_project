@@ -290,3 +290,19 @@ export interface MeInfo {
   role: string;
   mustChangePassword: boolean;
 }
+
+
+// tenant interface
+
+export interface Tenant{
+  id:number;
+  phone:string;
+  email:string;
+  fullName:string;
+  citizenshipCardUrl:string;
+  image:string;
+  active:boolean;
+  mustChangePassword:true;
+  dateOfBirth:string;
+  rooms:string[] | []
+}

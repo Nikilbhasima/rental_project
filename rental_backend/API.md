@@ -5,6 +5,8 @@ Auth: `Authorization: Bearer <access_token>` from the existing OIDC flow.
 Roles come from the token's `roles` claim (`OWNER`, `TENANT`, `SUPER_ADMIN`).
 Ids are numbers, money is whole rupees. Errors use the existing `ApiError` shape
 (`{success, httpCode, message, errors}`); 409 = conflict, 400 = validation, 404 = not found.
+Endpoints annotated with `@MessageParameter` wrap their payload in the envelope
+`{message, data}` (see `MyResponseInterceptor`); frontend API functions unwrap `.data`.
 
 ## Owner (`OWNER` / `SUPER_ADMIN`)
 
@@ -18,7 +20,7 @@ Ids are numbers, money is whole rupees. Errors use the existing `ApiError` shape
 | GET | `/api/flats/{id}` | Flat |
 | GET | `/api/flats/options` | FlatOption[] (with houseName, for dropdowns) |
 | GET | `/api/house/with-flats` | HouseWithFlats[] grouped for optgroup dropdowns: `{id, houseName, flats:[{id, flatName}]}`; houses sorted by id, flats by id, houses without flats omitted (actual route is singular `/api/house`, unlike the plural paths above) |
-| POST | `/api/room` | multipart: `flatId`, `roomName`/`name`, `roomPrice`/`monthlyRent`, `description`, `files`/`photos` → 201 Room (actual route is singular `/api/room`, unlike the plural paths above) |
+| POST | `/api/room` | multipart: `flatId`, `roomName`/`name`, `roomPrice`/`monthlyRent`, `description`, `files`/`photos` → 201 `{message, data: Room}` (actual route is singular `/api/room`, unlike the plural paths above) |
 | GET | `/api/room/flat/{flatId}` | Room[] (with current tenant when rented) |
 | GET | `/api/room` | RoomOverview[] (all rooms + house/flat names) |
 | GET | `/api/room/{id}` | Room |
@@ -27,7 +29,7 @@ Ids are numbers, money is whole rupees. Errors use the existing `ApiError` shape
 | GET | `/api/room/{id}/price-history` | PriceChange[] newest first |
 | GET | `/api/room/{id}/tenancies` | Tenancy[] newest first |
 | GET | `/api/room/{id}/payment-history` | RoomPaymentRow[] all tenants, newest month first |
-| POST | `/api/tenants` | multipart: `phone`, `email`, `username`/`fullName`, `image` → 201 `{tenant, defaultPassword}` (password returned once) |
+| POST | `/api/tenants` | multipart/form-data: `phone`, `email`, `username`/`fullName`, citizenship photo as `image` (aliases `citizenshipCard`, `file`) → 201 `{message, data: {tenant, defaultPassword}}`; every tenant starts with the default password `"password"` (returned once; tenant must change it at first login) |
 | GET | `/api/tenants` | TenantListItem[] (with current rooms) |
 | GET | `/api/tenants/{id}` | TenantAccount |
 | PATCH | `/api/tenants/{id}/active` | `{active}` → 204 |
@@ -40,7 +42,8 @@ Ids are numbers, money is whole rupees. Errors use the existing `ApiError` shape
 | GET | `/api/complaints` | ComplaintView[] (owner: all, unresolved first) |
 | PATCH | `/api/complaints/{id}/status` | `{status, note}` → 204 |
 | GET | `/api/owner/notifications` | OwnerNotification[] (pending complaints, then overdue rent) |
-| POST | `/user/register` | legacy multipart used by AddTenantForm → 201 `{tenant, defaultPassword}` |
+| POST | `/user/register` | legacy multipart (plain fields `phone`, `email`, `username`, `image`) used by AddTenantForm → 201 `{message, data: {tenant, defaultPassword}}` (`"password"`) |
+| POST | `/user/register-client` | multipart shape sent by `oid_frontend`'s `registerTenant()` (`src/features/tenants/tenantApi.ts`, called via TanStack Query `useRegisterTenant`): one form with plain fields `phone`, `username`, `email`, `image` (citizenship photo; aliases `citizenshipCard`, `file`) → 201 `{message, data: {tenant, defaultPassword}}` (`"password"`) |
 
 ## Tenant (`TENANT`) — identity is always taken from the token
 
@@ -57,7 +60,7 @@ Ids are numbers, money is whole rupees. Errors use the existing `ApiError` shape
 | GET/POST/PUT/DELETE | `/api/me/members[/{id}]` | max 15, no duplicate name+type per tenant |
 | GET/POST | `/api/complaints` | tenant: own complaints; POST `{tenancyId, category, title, description}` |
 
-Tenant login: phone, email, or username + the generated password (first login forces a change).
+Tenant login: phone, email, or username + the default password `"password"` (first login forces a change via `POST /api/me/change-password`).
 Photos/cards are stored under `app.upload-dir` (default `./uploads`, created at startup) and served at `/uploads/...`.
 Room photos (`POST /api/room` field `files`, aliases `photos`): JPG/PNG/WebP only, ≤5 MB each
 (multipart cap 10 MB/file), extension must match the MIME type; the first photo is the cover.

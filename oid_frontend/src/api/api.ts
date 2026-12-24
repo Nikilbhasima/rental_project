@@ -1,27 +1,13 @@
 
 import axiosInstance from "../auth/axiosInstance";
-import type { CreateTenant } from "../comopnents/AddTenantForm";
+import type { CreateTenant } from "./types";
 
 
 export async function registerTenant(tenant: CreateTenant) {
     const formData = new FormData();
-
-    // Send user details as a JSON part
-    const userRequestDto = {
-        phone: tenant.phone,
-        username: tenant.username,
-        email: tenant.email
-    };
-
-    formData.append(
-        "userRequestDto",
-        new Blob(
-            [JSON.stringify(userRequestDto)],
-            { type: "application/json" }
-        )
-    );
-
-    // Send image as a separate file part
+    formData.append("phone", tenant.phone);
+    formData.append("username", tenant.username);
+    formData.append("email", tenant.email);
     if (tenant.image) {
         formData.append("image", tenant.image);
     }

@@ -1,5 +1,6 @@
 package com.my_housing.rental_backend.core.tenant.controller;
 
+import com.my_housing.rental_backend.config.response.MessageParameter;
 import com.my_housing.rental_backend.core.tenant.dto.TenantDtos;
 import com.my_housing.rental_backend.core.tenant.service.TenantPortalService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class OwnerNotificationController {
     private final TenantPortalService portalService;
 
     @GetMapping("/notifications")
+    @MessageParameter(message = "Notifications fetched successfully")
     List<TenantDtos.OwnerNotificationResponse> notifications() {
         return portalService.getOwnerNotifications();
     }

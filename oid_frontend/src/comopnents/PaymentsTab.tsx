@@ -29,8 +29,6 @@ function PaymentsTab() {
       type:""
     })
 
-    const [amount,setAmount]=useState<number>(0)
-
     const [updateUtilityBill,setUpdateUtilityBill]=useState<boolean>(true)
 
     const [addBill,setAddBill]=useState<boolean>(false)
@@ -139,7 +137,7 @@ function PaymentsTab() {
                 </label>
                 <label className="block text-sm">
                     Amount received (Rs.)
-                    <input type="number" className={field} onChange={handleChange} value={paymentDue.amount} name="amount"/>
+                    <input type="number" className={field} onChange={handleChange} value={paymentDue.amount ?? ""} name="amount"/>
                 </label>
                 <button className={primaryBtn}>Record Payment</button>
             </form>
@@ -289,7 +287,7 @@ function PaymentsTab() {
           <div className="flex items-end gap-3 mt-3">
             <label>
               Amount (Rs)
-              <input type="number" className={field} value={currentValue} onChange={(e:ChangeEvent<HTMLInputElement>)=>(setAmount(Number(e.target.value)))}/>
+              <input type="number" className={field} value={currentValue} onChange={(e:ChangeEvent<HTMLInputElement>)=>(setCurrentValue(Number(e.target.value)))}/>
             </label>
             <button className={primaryBtn}>Save Amount</button>
             <button className={secondaryBtn}>Mark Paid</button>

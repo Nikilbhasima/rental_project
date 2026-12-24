@@ -48,9 +48,11 @@ export async function getFlatList(houseId:number):Promise<Flat[]>{
 
 
 export async function createRoom(form: FormData): Promise<Room> {
-  const response = await axiosInstance.post<Room>(ROOM_BASE_URL, form);
+  // Backend wraps the response in the { message, data } envelope
+  // (@MessageParameter); unwrap to Room for callers.
+  const response = await axiosInstance.post<ApiResponse<Room>>(ROOM_BASE_URL, form);
 
-  return response?.data;
+  return response?.data?.data;
 }
 
 export async function getHouseWithFlat():Promise<HouseWithFlat[]>{

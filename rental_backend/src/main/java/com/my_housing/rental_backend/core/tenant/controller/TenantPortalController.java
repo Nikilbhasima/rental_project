@@ -1,6 +1,7 @@
 package com.my_housing.rental_backend.core.tenant.controller;
 
 import com.my_housing.rental_backend.config.exception.custom.ConflictException;
+import com.my_housing.rental_backend.config.response.MessageParameter;
 import com.my_housing.rental_backend.core.payment.dto.PaymentDtos;
 import com.my_housing.rental_backend.core.room.dto.RoomDtos;
 import com.my_housing.rental_backend.core.tenant.dto.TenantDtos;
@@ -25,36 +26,43 @@ public class TenantPortalController {
     private final CurrentUser currentUser;
 
     @GetMapping
+    @MessageParameter(message = "User fetched successfully")
     TenantDtos.MeResponse me() {
         return portalService.me(currentUser.require());
     }
 
     @GetMapping("/rooms")
+    @MessageParameter(message = "My rooms fetched successfully")
     List<TenantDtos.MyRoomResponse> myRooms() {
         return portalService.getMyRooms(currentUser.require());
     }
 
     @GetMapping("/payments")
+    @MessageParameter(message = "Payments fetched successfully")
     List<PaymentDtos.PaymentResponse> myPayments(@RequestParam Long tenancyId) {
         return portalService.getMyPayments(currentUser.require(), tenancyId);
     }
 
     @GetMapping("/price-history")
+    @MessageParameter(message = "Price history fetched successfully")
     List<RoomDtos.PriceChangeResponse> myPriceHistory(@RequestParam Long tenancyId) {
         return portalService.getMyPriceHistory(currentUser.require(), tenancyId);
     }
 
     @GetMapping("/reminders")
+    @MessageParameter(message = "Rent reminders fetched successfully")
     List<TenantDtos.RentReminderResponse> myReminders() {
         return portalService.getMyReminders(currentUser.require());
     }
 
     @GetMapping("/profile")
+    @MessageParameter(message = "Profile fetched successfully")
     TenantDtos.TenantAccountResponse myProfile() {
         return portalService.getMyProfile(currentUser.require());
     }
 
     @PutMapping(value = "/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @MessageParameter(message = "Profile updated successfully")
     TenantDtos.TenantAccountResponse updateMyProfile(
             @RequestParam(value = "fullName", required = false) String fullName,
             @RequestParam(value = "username", required = false) String username,

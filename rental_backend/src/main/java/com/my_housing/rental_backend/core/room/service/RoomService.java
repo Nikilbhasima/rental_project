@@ -187,7 +187,7 @@ public class RoomService {
             tenant = new RoomDtos.RoomTenantResponse(t.getId(),
                     t.getFullName() != null ? t.getFullName() : "Name not added yet",
                     t.getPhone(), t.getEmail(), tenancy.getStartDate(), tenancy.getAdvancePaid(),
-                    t.getCitizenshipCardUrl());
+                    fileStorageService.toAbsoluteUrl(t.getCitizenshipCardUrl()));
         }
         return new RoomDtos.RoomResponse(room.getId(), room.getFlat().getId(), room.getName(), room.getDescription(),
                 room.getMonthlyRent(), room.getStatus(),
