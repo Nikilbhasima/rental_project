@@ -1,10 +1,13 @@
 package com.my_housing.rental_backend.core.flat.dto;
 
+import com.my_housing.rental_backend.core.room.dto.RoomDtos;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.util.List;
 
 public final class FlatDtos {
     private FlatDtos() {}
@@ -38,6 +41,18 @@ public final class FlatDtos {
         private String name;
         private long roomCount;
         private long rentedRoomCount;
+    }
+
+    /** Flat with its rooms nested inside — same room shape as GET /api/room/flat/{flatId}. */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FlatWithRoomsResponse {
+        private Long id;
+        private Long houseId;
+        private String name;
+        private List<RoomDtos.RoomResponse> rooms;
     }
 
     /** Flat for dropdowns (e.g. the Add Room form), with its house name beside it. */

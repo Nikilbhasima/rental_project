@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.my_housing.rental_backend.core.house.mapper.HouseStructureMapper">
+
+    <select id="findFlatsByHouseId"
+            resultType="com.my_housing.rental_backend.core.house.mapper.FlatRow">
+        select f.id       as id,
+               f.house_id as houseId,
+               f.name     as name
+        from flats f
+        where f.house_id = #{houseId}
+        order by f.id asc
+    </select>
+
+    <!-- Current tenant via a LATERAL subquery limited to 1 active tenancy, so a room with
+         (anomalously) several open tenancies is still returned only once. -->
+    <select id="findRoomsByHouseId"
+            resultType="com.my_housing.rental_backend.core.house.mapper.RoomRow">
+        select r.id                         as id,
+               r.flat_id                    as flatId,
+               r.name                       as name,
+               r.description                as description,
+               r.monthly_rent               as monthlyRent,
+               r.status                     as status,
+               u.id                         as tenantId,
+               u.full_name                  as tenantFullName,
+               u.phone                      as tenantPhone,
+               u.email                      as tenantEmail,
+               t.start_date                 as tenantMoveInDate,
+               t.advance_paid               as tenantAdvancePaid,
+               u.citizenship_card_url       as tenantCitizenshipCardUrl
+        from rooms r
+        join flats f on f.id = r.flat_id
+        left join lateral (
+            select t0.tenant_id, t0.start_date, t0.advance_paid
+            from tenancies t0
+            where t0.room_id = r.id
+              and t0.end_date is null
+            order by t0.start_date desc, t0.id desc
+            limit 1
+        ) t on true
+        left join users u on u.id = t.tenant_id
+        where f.house_id = #{houseId}
+        order by r.flat_id asc, r.id asc
+    </select>
+
+    <!-- room_photos (Room.photos element collection) has no ordering column, so photo order
+         is the database's storage order within each room — same as the JPA mapping returned. -->
+    <select id="findPhotosByHouseId"
+            resultType="com.my_housing.rental_backend.core.house.mapper.RoomPhotoRow">
+        select rp.room_id   as roomId,
+               rp.photo_url as photoUrl
+        from room_photos rp
+        join rooms r on r.id = rp.room_id
+        join flats f on f.id = r.flat_id
+        where f.house_id = #{houseId}
+    </select>
+
+</mapper>

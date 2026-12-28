@@ -1,4 +1,14 @@
-import type { House, CreateHouse, Flat, AddFlat, HouseWithFlat, CreatedHouse, CreatedFlat, RoomList } from "./houseTypes";
+import type {
+  House,
+  CreateHouse,
+  Flat,
+  AddFlat,
+  HouseWithFlat,
+  CreatedHouse,
+  CreatedFlat,
+  RoomList,
+  AssignTenant,
+} from "./houseTypes";
 import { BASE_URL } from "../../lib/config";
 import type { ApiResponse, Room } from "../../api/types";
 import axiosInstance from "../../auth/axiosInstance";
@@ -7,45 +17,39 @@ const HOUSE_BASE_URL = `${BASE_URL}/api/house`;
 const FLAT_BASE_URL = `${BASE_URL}/api/flat`;
 const ROOM_BASE_URL = `${BASE_URL}/api/room`;
 
-
 export async function fetchHouses(): Promise<House[]> {
   const response = await axiosInstance.get<ApiResponse<House[]>>(HOUSE_BASE_URL);
 
   return response?.data?.data;
 }
 
-export async function createHouse(
-  house: CreateHouse
-): Promise<CreatedHouse> {
-  const response = await axiosInstance.post<ApiResponse<CreatedHouse>>(
-    HOUSE_BASE_URL,
-    house
+export async function createHouse(house: CreateHouse): Promise<CreatedHouse> {
+  const response = await axiosInstance.post<ApiResponse<CreatedHouse>>(HOUSE_BASE_URL, house);
+
+  return response?.data?.data;
+}
+
+export async function addFlat(data: AddFlat): Promise<CreatedFlat> {
+  const payload = {
+    name: data.name,
+  };
+
+  // Same envelope unwrapping as createHouse: backend returns { message, data: CreatedFlat }.
+  const response = await axiosInstance.post<ApiResponse<CreatedFlat>>(
+    `${FLAT_BASE_URL}/${data.id}`,
+    payload,
   );
 
   return response?.data?.data;
 }
 
-export async function addFlat(data:AddFlat):Promise<CreatedFlat>{
+export async function getFlatList(houseId: number): Promise<Flat[]> {
+  const response = await axiosInstance.get<ApiResponse<Flat[]>>(
+    `${FLAT_BASE_URL}/house/${houseId}`,
+  );
 
-    const payload={
-      name:data.name
-    }
-
-    // Same envelope unwrapping as createHouse: backend returns { message, data: CreatedFlat }.
-    const response=await axiosInstance.post<ApiResponse<CreatedFlat>>(`${FLAT_BASE_URL}/${data.id}`,payload)
-
-    return response?.data?.data;
-
+  return response?.data?.data;
 }
-
-export async function getFlatList(houseId:number):Promise<Flat[]>{
-
-    const response = await axiosInstance.get<ApiResponse<Flat[]>>(`${FLAT_BASE_URL}/house/${houseId}`)
-
-    return response?.data?.data;
-
-}
-
 
 export async function createRoom(form: FormData): Promise<Room> {
   // Backend wraps the response in the { message, data } envelope
@@ -55,24 +59,36 @@ export async function createRoom(form: FormData): Promise<Room> {
   return response?.data?.data;
 }
 
-export async function getHouseWithFlat():Promise<HouseWithFlat[]>{
-
-    // Backend route is /api/house/with-flats (house controller), not under /api/flat.
-    const response = await axiosInstance.get<ApiResponse<HouseWithFlat[]>>(`${HOUSE_BASE_URL}/with-flats`)
-
-    return response?.data?.data;
-
-}
-
-
-export async function addRoom():Promise<void>{
-       await axiosInstance.get<ApiResponse<HouseWithFlat[]>>(`${ROOM_BASE_URL}/with-flats`)
-}
-
-export async function fetchRoomList(flatId:number): Promise<RoomList[]> {
-
-  const response=await axiosInstance.get<ApiResponse<RoomList[]>>(`${ROOM_BASE_URL}/flat/${flatId}`)
+export async function getHouseWithFlat(): Promise<HouseWithFlat[]> {
+  // Backend route is /api/house/with-flats (house controller), not under /api/flat.
+  const response = await axiosInstance.get<ApiResponse<HouseWithFlat[]>>(
+    `${HOUSE_BASE_URL}/with-flats`,
+  );
 
   return response?.data?.data;
+}
 
+export async function addRoom(): Promise<void> {
+  await axiosInstance.get<ApiResponse<HouseWithFlat[]>>(`${ROOM_BASE_URL}/with-flats`);
+}
+
+export async function fetchRoomList(flatId: number): Promise<RoomList[]> {
+  const response = await axiosInstance.get<ApiResponse<RoomList[]>>(
+    `${ROOM_BASE_URL}/flat/${flatId}`,
+  );
+
+  return response?.data?.data;
+}
+
+export async function fetchUnassignedRoom(houseId: number): Promise<AssignTenant[]> {
+  const response = await axiosInstance.get<ApiResponse<AssignTenant[]>>(
+    `${HOUSE_BASE_URL}/${houseId}/flats-with-rooms`,
+  );
+  const flats = response?.data?.data ?? [];
+  // flats-with-rooms returns every room; the assign page can only tick vacant
+  // ones (the backend rejects rented rooms with 409), so filter here.
+  return flats.map((flat) => ({
+    ...flat,
+    rooms: flat.rooms.filter((room) => room.status === "vacant"),
+  }));
 }

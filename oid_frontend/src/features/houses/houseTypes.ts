@@ -4,9 +4,9 @@ export interface House {
   id: number;
   name: string;
   address: string;
-  flatCount:number;
-  roomCount:number;
-  rentedRoomCourt:number
+  flatCount: number;
+  roomCount: number;
+  rentedRoomCount: number;
 }
 
 export interface CreateHouse {
@@ -14,9 +14,9 @@ export interface CreateHouse {
   address: string;
 }
 
-export interface AddFlat{
+export interface AddFlat {
   // Selected house id; null until the user picks a house in the dropdown.
-  id:number | null;
+  id: number | null;
   name: string;
 }
 
@@ -35,34 +35,53 @@ export interface CreatedFlat {
   name: string;
 }
 
-export interface Flat{
-  id:number;
-  name:string;
-  roomCount:number;
-  rentedRoomCount:number;
+export interface Flat {
+  id: number;
+  name: string;
+  roomCount: number;
+  rentedRoomCount: number;
 }
 
 // One flat inside HouseWithFlat — matches backend GET /api/house/with-flats
 // exactly. Deliberately NOT AddFlat: these flats always have a real id.
-export interface FlatRef{
-  id:number;
-  flatName:string;
+export interface FlatRef {
+  id: number;
+  flatName: string;
 }
 
-export interface HouseWithFlat{
-  id:number;
-  houseName:string;
-  flats:FlatRef[] 
+export interface HouseWithFlat {
+  id: number;
+  houseName: string;
+  flats: FlatRef[];
 }
 
-export interface RoomList{
-  id:number;
-  flatId:number;
-  name:string;
-  description:string | null;
-  monthlyRent:number;
-  status:RoomStatus;
-  photos:string[];
-  // Backend sends the tenant object (RoomTenantResponse) or null when vacant.
-  tenant:RoomTenant | null
+export interface AssignTenant {
+  id: number;
+  houseId: number;
+  name: string;
+  rooms: RoomList[] | [];
+}
+
+export interface RoomList {
+  id: number;
+  flatId: number;
+  name: string;
+  description: string | null;
+  monthlyRent: number;
+  status: RoomStatus;
+  photos: string[];
+  tenant: RoomTenant | null;
+}
+
+// Body of POST /api/tenants/{id}/assign-rooms. The backend field is `items`
+// (AssignRoomsRequest) — sending `roomList` made it fail validation with
+// "items: Select at least one room." even when rooms were ticked.
+export interface AddTenant {
+  startDate: string;
+  items: TenantRoom[];
+}
+
+export interface TenantRoom {
+  roomId: number;
+  advancePaid: number;
 }

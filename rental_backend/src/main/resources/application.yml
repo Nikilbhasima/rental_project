@@ -15,6 +15,12 @@ spring:
       hibernate:
         format_sql: true
 
+mybatis:
+  # Mapper XML lives outside the Java packages, on the classpath root: mapper/*.xml
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
   servlet:
     multipart:
       max-file-size: 10MB

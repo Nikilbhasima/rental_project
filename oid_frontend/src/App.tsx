@@ -5,15 +5,14 @@ import CallBack from "./pages/CallBack";
 import RoleRoute from "./comopnents/RoleRoute";
 import Layout from "./comopnents/Layout";
 import TenantLayout from "./comopnents/TenantLayout";
-import './index.css'
+import "./index.css";
 import AutoLogin from "./comopnents/AutoLogin";
 import Tenants from "./pages/Tenants";
 import AddProptertyPage from "./pages/owner_page/AddProptertyPage";
 import HousesPage from "./pages/owner_page/HousesPage";
 import HouseFlatsPage from "./pages/owner_page/HouseFlatsPage";
 import FlatRoomsPage from "./pages/owner_page/FlatRoomsPage";
-
-
+import AssignRoomsPage from "./comopnents/AssignRoomsPage";
 
 const Blank = ({ title }: { title: string }) => <h1 className="text-lg font-semibold">{title}</h1>;
 
@@ -43,12 +42,12 @@ export default function App() {
       <Route element={<RoleRoute role="owner" />}>
         <Route element={<Layout />}>
           <Route path="/houses" element={<HousesPage />} />
-          <Route path="/houses/:houseId/:houseName/:location" element={<HouseFlatsPage/>} />
+          <Route path="/houses/:houseId/:houseName/:location" element={<HouseFlatsPage />} />
           <Route path="/houses/houseId/flats/:flatId/:flatName" element={<FlatRoomsPage />} />
           <Route path="/add" element={<AddProptertyPage />} />
           <Route path="/prices" element={<Blank title="Room prices" />} />
-          <Route path="/assign" element={<Blank title="Assign rooms" />} />
-          <Route path="/tenants" element={<Tenants  />} />
+          <Route path="/assign/:tenantId?" element={<AssignRoomsPage />} />
+          <Route path="/tenants" element={<Tenants />} />
           <Route path="/complaints" element={<Blank title="Complaints" />} />
           <Route path="/rules" element={<Blank title="Rule book" />} />
           <Route path="/signed-out" element={<Landing />} />

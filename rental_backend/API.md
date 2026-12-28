@@ -22,6 +22,7 @@ Endpoints annotated with `@MessageParameter` wrap their payload in the envelope
 | GET | `/api/house/with-flats` | HouseWithFlats[] grouped for optgroup dropdowns: `{id, houseName, flats:[{id, flatName}]}`; houses sorted by id, flats by id, houses without flats omitted (actual route is singular `/api/house`, unlike the plural paths above) |
 | POST | `/api/room` | multipart: `flatId`, `roomName`/`name`, `roomPrice`/`monthlyRent`, `description`, `files`/`photos` → 201 `{message, data: Room}` (actual route is singular `/api/room`, unlike the plural paths above) |
 | GET | `/api/room/flat/{flatId}` | Room[] (with current tenant when rented) |
+| GET | `/api/house/{houseId}/flats-with-rooms` | FlatWithRooms[] — this house's flats, each with its rooms nested (`{id, houseId, name, rooms: Room[]}`; vacant rooms have `tenant: null`, flats without rooms get `rooms: []`). Read via MyBatis (`HouseStructureMapper`), 404 when the house is not visible to the caller |
 | GET | `/api/room` | RoomOverview[] (all rooms + house/flat names) |
 | GET | `/api/room/{id}` | Room |
 | PUT | `/api/room/{id}/price` | `{amount}` → 204 (records PriceChange; unpaid current month follows) |

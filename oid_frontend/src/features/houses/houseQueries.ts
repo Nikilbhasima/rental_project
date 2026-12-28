@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
-import { fetchHouses, createHouse, addFlat, getFlatList, getHouseWithFlat, createRoom, fetchRoomList } from "./houseApi";
+import {
+  fetchHouses,
+  createHouse,
+  addFlat,
+  getFlatList,
+  getHouseWithFlat,
+  createRoom,
+  fetchRoomList,
+  fetchUnassignedRoom,
+} from "./houseApi";
 import type { AddFlat, CreateHouse, CreatedFlat, CreatedHouse } from "./houseTypes";
 import type { Room } from "../../api/types";
 
@@ -67,20 +76,29 @@ export function useCreateRoom() {
   });
 }
 
-export function useHouseWithFlat(){
+export function useHouseWithFlat() {
   return useQuery({
-    queryKey:["houseWithFlat"],
-    queryFn:()=>getHouseWithFlat()
-  })
+    queryKey: ["unassignRoomList"],
+    queryFn: () => getHouseWithFlat(),
+  });
 }
 
-export function useFetchRoomList(flatId:number){
+export function useFetchRoomList(flatId: number) {
   return useQuery({
     // Key must NOT be ["flats", flatId]: useFlats caches Flat[] under
     // ["flats", houseId] — same shape, different id meaning, colliding payloads.
-    queryKey:["rooms",flatId],
-    queryFn:()=>fetchRoomList(flatId),
+    queryKey: ["rooms", flatId],
+    queryFn: () => fetchRoomList(flatId),
     staleTime: 0,
     gcTime: 0,
-  })
+  });
+}
+
+export function useUnassignRoomList(houseId: number) {
+  return useQuery({
+    queryKey: ["unassignRooms", houseId],
+    queryFn: () => fetchUnassignedRoom(houseId),
+    staleTime: 0,
+    gcTime: 0,
+  });
 }

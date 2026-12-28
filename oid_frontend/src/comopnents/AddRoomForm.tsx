@@ -2,8 +2,9 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { field, primaryBtn } from "../lib/ui";
 import PhotoPicker from "./PhotoPicker";
-import { useCreateRoom, useHouseWithFlat } from "../features/houses/houseQueries";
+import { useCreateRoom, useFetchRoomList, useHouseWithFlat } from "../features/houses/houseQueries";
 import toast from "react-hot-toast";
+import StatusBadge from "./StatusBadge";
 
 interface AddRoom {
     flatId: number | "";
@@ -16,12 +17,15 @@ function AddRoomForm() {
 
     const [photos, setPhotos] = useState<File[]>([]);
 
+
     const [addRoom, setAddRoom] = useState<AddRoom>({
         flatId: "",
         roomName: "",
         roomPrice: "",
         description: ""
     });
+
+    const {data:roomList=[]}=useFetchRoomList(Number(addRoom.flatId))
 
     const {data:houseWithFlat=[]}=useHouseWithFlat()
 
@@ -198,6 +202,30 @@ function AddRoomForm() {
                 </div>
 
             </form>
+            <hr className="my-4 border border-stone-300"/>
+            <div>
+                {roomList.length==0?(<h1 className="text-stone-500">No room has been assigned</h1>):(<div>
+                 <h1 className="text-lg font-semibold">{ houseWithFlat.filter((data) =>
+                    data.flats.some((flat) => flat.id === addRoom.flatId)
+                )[0].houseName},{
+                      houseWithFlat
+                        .find((data) =>
+                        data.flats.some((flat) => flat.id === addRoom.flatId)
+                        )
+                        ?.flats.find((flat) => flat.id === addRoom.flatId)?.flatName
+                }</h1>
+                <ul>
+                    {roomList.map((data)=>(
+                    <li className="mt-3" key={data.id}>
+                        <div className="flex justify-between">
+                        <p className="text-stone-500 text-lg font-semibold"><span className="mr-2">{data?.name}</span><StatusBadge status={data.status}/></p> 
+                        <p className="text-stone-500">Rs {data?.monthlyRent} per month,{data.photos.length} photo</p>
+                        </div>
+                    </li>
+                    ))}
+                </ul>
+                </div>)}
+            </div>
         </div>
     );
 }
