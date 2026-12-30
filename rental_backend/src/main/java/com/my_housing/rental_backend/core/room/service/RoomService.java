@@ -173,7 +173,7 @@ public class RoomService {
     @Transactional(readOnly = true)
     public List<RoomDtos.PriceChangeResponse> priceHistory(Long roomId) {
         Room room = requireVisible(roomId);
-        return priceChangeRepository.findByRoomOrderByDateDescIdDesc(room).stream()
+        return priceChangeRepository.findByRoomOrderByIdAsc(room).stream()
                 .map(p -> new RoomDtos.PriceChangeResponse(p.getId(), room.getId(), p.getDate(), p.getOldPrice(), p.getNewPrice()))
                 .toList();
     }

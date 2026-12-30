@@ -1,5 +1,8 @@
+import { useFetchPriceHistory } from "../features/houses/houseQueries"
 
-function PriceHistoryModal() {
+function PriceHistoryModal({roomId}:{roomId:number}) {
+  const {data:priceHistory=[]}=useFetchPriceHistory(roomId)
+  console.log("price history:",priceHistory)
   return (
     <div className="overflow-x-auto rounded border border-stone-200">
         <table className="w-full min-w-[520px] text-sm">
@@ -12,18 +15,19 @@ function PriceHistoryModal() {
             </tr>
           </thead>
             <tbody>
-                <tr>
-                    <td className="px-3 py-2">1 Jun 2026</td>
-                    <td className="px-3 py-2 text-right">Rs 13,000</td>
-                    <td className="px-3 py-2 text-right">Rs 13,500</td>
-                    <td className={`px-3 py-2 text-right `}>+Rs 500 (+3.8)</td>
+              {priceHistory?.map((data)=>{
+                const increment=data.newPrice-data.oldPrice
+                const incrementPrecentage=data.oldPrice!=null? (increment/data.oldPrice)*100 : 0
+                return (
+                  <tr key={data.id}>
+                    <td className="px-3 py-2">{data.date}</td>
+                    <td className="px-3 py-2 text-right">{data?.oldPrice!=null? `Rs ${data?.oldPrice}`:""}</td>
+                    <td className="px-3 py-2 text-right">{data?.newPrice!=null? `Rs ${data?.newPrice}`:""}</td>
+                    <td className={`px-3 py-2 text-right `}>+Rs {increment} (+{incrementPrecentage}%)</td>
                 </tr>
-                <tr>
-                    <td className="px-3 py-2">1 Dec 2025</td>
-                    <td className="px-3 py-2 text-right">-</td>
-                    <td className="px-3 py-2 text-right">Rs 13,500</td>
-                    <td className={`px-3 py-2 text-right `}>+Rs 500 (+3.8)</td>
-                </tr>
+              )
+              })}
+
             </tbody>
         </table>
     </div>

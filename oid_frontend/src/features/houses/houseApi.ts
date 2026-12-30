@@ -8,6 +8,7 @@ import type {
   CreatedFlat,
   RoomList,
   AssignTenant,
+  PriceHistory,
 } from "./houseTypes";
 import { BASE_URL } from "../../lib/config";
 import type { ApiResponse, Room } from "../../api/types";
@@ -91,4 +92,34 @@ export async function fetchUnassignedRoom(houseId: number): Promise<AssignTenant
     ...flat,
     rooms: flat.rooms.filter((room) => room.status === "vacant"),
   }));
+}
+
+export async function fetchRoomDetailById(roomId:number): Promise<Room>{
+  const response =await axiosInstance.get<ApiResponse<Room>>(
+    `${ROOM_BASE_URL}/${roomId}`,
+  );
+  return response?.data?.data;
+}
+
+export async function updateRoomPrice({
+  rentPrice,
+  roomId,
+}: {
+  rentPrice: number;
+  roomId: number;
+}): Promise<void> {
+  const payload = {
+    price: rentPrice,
+  };
+  await axiosInstance.put(
+    `${ROOM_BASE_URL}/${roomId}/price`,
+    payload
+  );
+}
+
+export async function fetchPriceHistory(roomId:number):Promise<PriceHistory[]>{
+    const response =await axiosInstance.get<ApiResponse<PriceHistory[]>>(
+    `${ROOM_BASE_URL}/${roomId}/price-history`,
+  );
+  return response?.data?.data;
 }

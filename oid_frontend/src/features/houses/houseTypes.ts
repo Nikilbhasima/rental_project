@@ -85,3 +85,12 @@ export interface TenantRoom {
   roomId: number;
   advancePaid: number;
 }
+
+
+export interface PriceHistory{
+  id:number;
+  roomId:number;
+  date:string;
+  oldPrice:number;
+  newPrice:number;
+}

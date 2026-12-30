@@ -45,6 +45,24 @@ export function useAssignTenant() {
       queryClient.invalidateQueries({
         queryKey: ["unassignRoomList"],
       });
+
+      // The room is now rented and its Current Payment tab exists (monthly rent
+      // rows + advance are created by the backend at assignment).
+      queryClient.invalidateQueries({
+        queryKey: ["rooms"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["room"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["current_payment_summary"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["tenantList"],
+      });
     },
   });
 }

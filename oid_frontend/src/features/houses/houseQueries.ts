@@ -9,6 +9,9 @@ import {
   createRoom,
   fetchRoomList,
   fetchUnassignedRoom,
+  fetchRoomDetailById,
+  updateRoomPrice,
+  fetchPriceHistory,
 } from "./houseApi";
 import type { AddFlat, CreateHouse, CreatedFlat, CreatedHouse } from "./houseTypes";
 import type { Room } from "../../api/types";
@@ -98,6 +101,45 @@ export function useUnassignRoomList(houseId: number) {
   return useQuery({
     queryKey: ["unassignRooms", houseId],
     queryFn: () => fetchUnassignedRoom(houseId),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useFetchRoomById(roomId: number) {
+  return useQuery({
+    queryKey: ["room", roomId],
+    queryFn: () => fetchRoomDetailById(roomId),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useUpdateRoomPrice() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    void,
+    AxiosError<{ message: string }>,
+    { rentPrice: number; roomId: number }
+  >({
+    mutationFn: updateRoomPrice,
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["room"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["rooms"],
+      });
+    },
+  });
+}
+
+export function useFetchPriceHistory(roomId: number) {
+  return useQuery({
+    queryKey: ["price_history", roomId],
+    queryFn: () => fetchPriceHistory(roomId),
     staleTime: 0,
     gcTime: 0,
   });

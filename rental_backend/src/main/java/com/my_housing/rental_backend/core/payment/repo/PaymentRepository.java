@@ -26,4 +26,11 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     boolean existsByTenancyAndMonth(Tenancy tenancy, String month);
 
     List<Payment> findByTenancyIn(List<Tenancy> tenancies);
+
+    /** Total advance already applied to this tenancy's rent rows (0 when none). */
+    @org.springframework.data.jpa.repository.Query("""
+            select coalesce(sum(p.advanceAppliedAmount), 0) from Payment p
+            where p.tenancy = :tenancy
+            """)
+    Long sumAdvanceAppliedByTenancy(@org.springframework.data.repository.query.Param("tenancy") Tenancy tenancy);
 }

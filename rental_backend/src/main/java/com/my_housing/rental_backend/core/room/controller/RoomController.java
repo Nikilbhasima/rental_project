@@ -103,4 +103,11 @@ public class RoomController {
     List<PaymentDtos.RoomPaymentRowResponse> paymentHistory(@PathVariable Long roomId) {
         return paymentService.getRoomPaymentHistory(roomService.requireVisible(roomId));
     }
+
+    /** Owner "Current Payment" tab for the room's current tenant. 404 when the room is vacant. */
+    @GetMapping("/{roomId}/current-payment-summary")
+    @MessageParameter(message = "Current payment summary fetched successfully")
+    PaymentDtos.PaymentSummaryResponse currentPaymentSummary(@PathVariable Long roomId) {
+        return paymentService.getCurrentPaymentSummary(roomService.requireVisible(roomId));
+    }
 }

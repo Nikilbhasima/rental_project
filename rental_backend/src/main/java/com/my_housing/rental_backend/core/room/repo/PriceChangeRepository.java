@@ -10,7 +10,7 @@ import java.util.List;
 @Repository
 public interface PriceChangeRepository extends JpaRepository<PriceChange, Long> {
 
-    List<PriceChange> findByRoomOrderByDateDescIdDesc(Room room);
+    List<PriceChange> findByRoomOrderByIdAsc(Room room);
 
     List<PriceChange> findByRoomOrderByDateAscIdAsc(Room room);
 }

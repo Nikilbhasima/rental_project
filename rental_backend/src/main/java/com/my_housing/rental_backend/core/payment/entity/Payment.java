@@ -48,4 +48,12 @@ public class Payment extends AuditableEntity {
 
     @Builder.Default
     private boolean waterPaid = false;
+
+    /**
+     * Part of {@link #rentPaidAmount} that came from automatically applying the tenancy's
+     * advance (oldest month first) when this row was created — the rest was recorded
+     * manually via rent payments. Lets later months consume only the leftover advance.
+     */
+    @Builder.Default
+    private Long advanceAppliedAmount = 0L;
 }

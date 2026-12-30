@@ -1,6 +1,7 @@
 package com.my_housing.rental_backend;
 
 import com.my_housing.rental_backend.config.exception.custom.ConflictException;
+import com.my_housing.rental_backend.core.payment.service.PaymentService;
 import com.my_housing.rental_backend.core.room.entity.Room;
 import com.my_housing.rental_backend.core.room.repo.RoomRepository;
 import com.my_housing.rental_backend.core.room.service.RoomService;
@@ -36,6 +37,7 @@ class TenancyServiceTest {
     @Mock RoomRepository roomRepository;
     @Mock TenantService tenantService;
     @Mock RoomService roomService;
+    @Mock PaymentService paymentService;
 
     private TenancyService service;
     private User tenant;
@@ -43,7 +45,7 @@ class TenancyServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-11-24T00:00:00Z"), ZoneOffset.UTC);
-        service = new TenancyService(tenancyRepository, roomRepository, tenantService, roomService, clock);
+        service = new TenancyService(tenancyRepository, roomRepository, tenantService, roomService, paymentService, clock);
         tenant = User.builder().id(42L).enabled(true).build();
     }
 
@@ -97,5 +99,8 @@ class TenancyServiceTest {
         org.assertj.core.api.Assertions.assertThat(r1.getStatus()).isEqualTo(RoomStatus.RENTED);
         org.assertj.core.api.Assertions.assertThat(r2.getStatus()).isEqualTo(RoomStatus.RENTED);
         verify(tenancyRepository, org.mockito.Mockito.times(2)).save(any());
+        // Monthly payment rows (pro-rated first month + advance applied) are created at assign time.
+        verify(paymentService, org.mockito.Mockito.times(2)).ensureRentRows(any());
+        verify(paymentService, org.mockito.Mockito.times(2)).logAdvanceReceived(any(), any(), any());
     }
 }

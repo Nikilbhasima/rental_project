@@ -10,9 +10,14 @@ type Tab = "details" | "payments" | "roomPayments" | "prices" | "history";
 
 type RoomModalProps = {
     handleModalOpenClose: () => void;
+    roomId: number;
 };
 
-function RoomModal({handleModalOpenClose}:RoomModalProps) {
+
+function RoomModal({
+    handleModalOpenClose,
+    roomId
+}: RoomModalProps) {
     const tab:{id:Tab,label:string,show:boolean}[]=[{
         id:"details",
         label:"Details",
@@ -57,10 +62,10 @@ function RoomModal({handleModalOpenClose}:RoomModalProps) {
             onClick={()=>setTabNav(data.id)} 
             className={`text-sm ${tabNav==data.id && "font-semibold underline"}`}>{data.label}</p> ))}
             </div> 
-            {tabNav == "details" && <DetailModal/>}   
-            {tabNav == "payments" && <PaymentsTab/>}   
+            {tabNav == "details" && <DetailModal roomId={roomId}/>}   
+            {tabNav == "payments" && <PaymentsTab roomId={roomId}/>}   
             {tabNav == "roomPayments" && <PaymentHistoryModal/>}   
-            {tabNav == "prices" && <PriceHistoryModal/>}   
+            {tabNav == "prices" && <PriceHistoryModal roomId={roomId}/>}   
             {tabNav == "history" && <TenantHistoryModal/>}   
         </div>
     </div>

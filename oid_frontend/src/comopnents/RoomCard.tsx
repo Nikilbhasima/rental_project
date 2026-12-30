@@ -1,10 +1,12 @@
+import type { Dispatch, SetStateAction } from "react";
 import type { RoomList } from "../features/houses/houseTypes"
 import StatusBadge from "./StatusBadge"
 
-function RoomCard({handleModalOpenClose,roomList}: { handleModalOpenClose: () => void,roomList:RoomList }) {
-  console.log("what is in roomlist:",roomList)
+function RoomCard({handleModalOpenClose,roomList,setRoomId}: { handleModalOpenClose: () => void,roomList:RoomList,setRoomId: Dispatch<SetStateAction<number>> }) {
   return (
-    <div onClick={handleModalOpenClose} className="border border-stone-400 rounded-lg overflow-hidden" key={roomList.id}>
+    <div onClick={()=>{
+        handleModalOpenClose()
+        setRoomId(roomList.id)}} className="border border-stone-400 rounded-lg overflow-hidden" key={roomList.id}>
         <img src={roomList?.photos?.[0]} alt="room photo" className="w-full max-h-[30vh] object-cover"/>
         <div className="p-4 flex justify-between">
             <div className="flex flex-col gap-2">

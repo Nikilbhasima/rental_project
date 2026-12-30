@@ -7,13 +7,13 @@ import type { RoomList } from "../../features/houses/houseTypes";
 
 function FlatRoomsPage() {
     const navigate=useNavigate();
+    const [roomId,setRoomId]=useState<number>(0)
     const [open,setOpen]=useState<boolean>(false)
     const handleModalOpenClose=()=>{
         setOpen(!open)
     }
     const useParam=useParams()
     const {data:listData=[]}=useFetchRoomList(Number(useParam.flatId))
-    console.log("data+",listData)
     
   return (
     <div>
@@ -24,10 +24,10 @@ function FlatRoomsPage() {
         <h1 className="text-2xl font-semibold mb-3">{useParam.flatName}</h1>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {listData.map((payload:RoomList)=>(            
-            <RoomCard handleModalOpenClose={handleModalOpenClose} roomList={payload}/>
+            <RoomCard handleModalOpenClose={handleModalOpenClose} roomList={payload} setRoomId={setRoomId}/>
         ))}
         </div>
-      {open && <RoomModal handleModalOpenClose={handleModalOpenClose}/>} 
+      {open && <RoomModal handleModalOpenClose={handleModalOpenClose} roomId={roomId}/>} 
     </div>
   )
 }

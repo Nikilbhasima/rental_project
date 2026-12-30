@@ -27,7 +27,7 @@ Endpoints annotated with `@MessageParameter` wrap their payload in the envelope
 | GET | `/api/room/{id}` | Room |
 | PUT | `/api/room/{id}/price` | `{amount}` → 204 (records PriceChange; unpaid current month follows) |
 | POST | `/api/room/prices` | `{roomIds[], amount}` → `{changed, unchanged}` (all-or-nothing) |
-| GET | `/api/room/{id}/price-history` | PriceChange[] newest first |
+| GET | `/api/room/{id}/price-history` | PriceChange[] ascending by id |
 | GET | `/api/room/{id}/tenancies` | Tenancy[] newest first |
 | GET | `/api/room/{id}/payment-history` | RoomPaymentRow[] all tenants, newest month first |
 | POST | `/api/tenants` | multipart/form-data: `phone`, `email`, `username`/`fullName`, citizenship photo as `image` (aliases `citizenshipCard`, `file`) → 201 `{message, data: {tenant, defaultPassword}}`; every tenant starts with the default password `"password"` (returned once; tenant must change it at first login) |
@@ -37,8 +37,11 @@ Endpoints annotated with `@MessageParameter` wrap their payload in the envelope
 | POST | `/api/tenants/{id}/assign-rooms` | `{startDate, items:[{roomId, advancePaid}]}` → `{assigned}`; vacant rooms only, one house only, all-or-nothing |
 | PATCH | `/api/tenants/tenancies/{tenancyId}/end` | `{endDate?}` → Tenancy (room becomes vacant) |
 | GET | `/api/tenancies/{id}/payments` | Payment[] newest first (creates missing rent rows at the price in effect that month) |
-| POST | `/api/tenancies/{id}/rent-payments` | `{month:"2026-11", amount}` → 204 (partial payments allowed; overpay → 409) |
-| POST | `/api/tenancies/{id}/bills` | `{month, type:"electricity"\|"water", amount, paid}` → 204 |
+| GET | `/api/tenancies/{id}/payment-summary` | PaymentSummary for the room modal's "Current Payment" tab: `{tenancyId, roomId, roomName, roomStatus, tenantId, tenantName, startDate, endDate, advancePaid, rent/electricity/water/total: {totalBilled, paid, pending}, monthlyRent: [{id, month, rentDue, paid, pending, status:"paid"\|"partly_paid"\|"unpaid"}], payments: Payment[], paymentLog: [{id, date, type:"advance_received"\|"advance_applied"\|"rent_payment"\|"bill_added"\|"bill_updated"\|"bill_paid"\|"bill_unpaid", amount, month, billType, paymentId}]}` — totals are since move-in, months newest first; rent rows are created at the start of their month (move-in month pro-rated per day when mid-month) with the advance applied oldest-first; future months the advance covers are also created now (e.g. Rs 3,000 advance at Rs 1,000/month shows Jan–Mar paid), uncovered future months are created when their month arrives; every advance receipt/application, rent payment (incl. partials) and bill event is kept in `paymentLog` (newest first) |
+| GET | `/api/room/{id}/current-payment-summary` | Same PaymentSummary for the room's current tenant (404 when vacant); no need to fetch tenancies first |
+| POST | `/api/tenancies/{id}/rent-payments` | `{month:"2026-11", amount}` → 204 (partial payments allowed, each logged; overpay → 409) |
+| POST | `/api/tenancies/{id}/advance-payments` | `{amount, date?}` → 204 (advance received after move-in; logged as received, then applied oldest-first incl. creating covered future months) |
+| POST | `/api/tenancies/{id}/bills` | `{month, type:"electricity"\|"water", amount, paid}` → 204 (only for months that have ended — a month's utility amount is known at its end; earlier → 409) |
 | PATCH | `/api/payments/{id}/bills/{type}` | `{amount?, paid?}` → Payment |
 | GET | `/api/complaints` | ComplaintView[] (owner: all, unresolved first) |
 | PATCH | `/api/complaints/{id}/status` | `{status, note}` → 204 |

@@ -4,6 +4,8 @@ import com.my_housing.rental_backend.config.exception.custom.ConflictException;
 import com.my_housing.rental_backend.config.exception.custom.NotFoundException;
 import com.my_housing.rental_backend.core.payment.dto.PaymentDtos;
 import com.my_housing.rental_backend.core.payment.entity.Payment;
+import com.my_housing.rental_backend.core.payment.entity.PaymentLog;
+import com.my_housing.rental_backend.core.payment.repo.PaymentLogRepository;
 import com.my_housing.rental_backend.core.payment.repo.PaymentRepository;
 import com.my_housing.rental_backend.core.room.entity.PriceChange;
 import com.my_housing.rental_backend.core.room.entity.Room;
@@ -11,6 +13,8 @@ import com.my_housing.rental_backend.core.room.repo.PriceChangeRepository;
 import com.my_housing.rental_backend.core.tenancy.entity.Tenancy;
 import com.my_housing.rental_backend.core.tenancy.repo.TenancyRepository;
 import com.my_housing.rental_backend.enums.BillType;
+import com.my_housing.rental_backend.enums.PaymentLogType;
+import com.my_housing.rental_backend.enums.RentPaymentStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -20,6 +24,8 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -35,6 +41,7 @@ public class PaymentService {
     private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
 
     private final PaymentRepository paymentRepository;
+    private final PaymentLogRepository paymentLogRepository;
     private final TenancyRepository tenancyRepository;
     private final PriceChangeRepository priceChangeRepository;
     private final Clock clock;
@@ -80,30 +87,156 @@ public class PaymentService {
 
     /**
      * Makes sure the tenancy has a rent row for every month from move-in until now,
-     * using the price in effect in that month. Called on read, like the mock did.
+     * using the price in effect in that month. Called on read, like the mock did,
+     * and at assign time so a new tenant's monthly payment exists straight away.
+     * A future move-in still gets its move-in month row right away, so the
+     * upcoming rent and the advance applied to it are visible in the Current
+     * Payment tab before the tenant arrives.
+     * <p>
+     * The move-in month is pro-rated per day when the tenant moves in mid-month
+     * (days from move-in to month-end, inclusive, at that month's price, rounded
+     * to whole rupees). The tenancy's advance is then applied automatically,
+     * oldest month first; any leftover advance is applied to later months as
+     * their rows are created ({@code advanceAppliedAmount} tracks how much of
+     * each row's paid amount came from the advance, so it is never applied twice).
+     * While advance remains, future months it covers are created ahead of time
+     * too (e.g. Rs 3,000 advance at Rs 1,000/month shows Jan–Mar as paid); the
+     * first future month it only partly covers is created as partly paid, and
+     * creation stops there. Future months with no advance left are created when
+     * their month arrives — i.e. after the previous month ends, on the next
+     * payments/summary read — so each new month's rent and bills rows appear
+     * automatically.
      */
     @Transactional
     public void ensureRentRows(Tenancy tenancy) {
+        ensureRentRowsInternal(tenancy, today());
+    }
+
+    private void ensureRentRowsInternal(Tenancy tenancy, LocalDate advanceLogDate) {
         if (!tenancy.isActive()) {
             return;
         }
+        backfillLegacyAdvanceLogs(tenancy, advanceLogDate);
         Room room = tenancy.getRoom();
-        YearMonth last = YearMonth.from(today());
-        for (YearMonth m = YearMonth.from(tenancy.getStartDate()); !m.isAfter(last); m = m.plusMonths(1)) {
+        long advancePaid = tenancy.getAdvancePaid() == null ? 0L : tenancy.getAdvancePaid();
+        Long alreadyApplied = paymentRepository.sumAdvanceAppliedByTenancy(tenancy);
+        long remainingAdvance = Math.max(0L, advancePaid - (alreadyApplied == null ? 0L : alreadyApplied));
+        YearMonth startMonth = YearMonth.from(tenancy.getStartDate());
+        YearMonth currentMonth = YearMonth.from(today());
+        YearMonth last = currentMonth.isBefore(startMonth) ? startMonth : currentMonth;
+        YearMonth m = startMonth;
+        while (!m.isAfter(last)) {
             String month = m.format(MONTH_FMT);
             LocalDate monthStart = m.atDay(1).isBefore(tenancy.getStartDate()) ? tenancy.getStartDate() : m.atDay(1);
-            Long price = priceAt(room, monthStart);
+            Long rentDue = rentDueFor(tenancy, m, priceAt(room, monthStart));
             var existing = paymentRepository.findByTenancyAndMonth(tenancy, month);
             if (existing.isEmpty()) {
-                paymentRepository.save(Payment.builder()
+                long applied = rentDue == null ? 0L : Math.min(rentDue, remainingAdvance);
+                remainingAdvance -= applied;
+                Payment savedRow = paymentRepository.save(Payment.builder()
                         .tenancy(tenancy).month(month)
-                        .rentAmount(price).rentPaidAmount(0L)
+                        .rentAmount(rentDue).rentPaidAmount(applied).advanceAppliedAmount(applied)
                         .build());
+                if (applied > 0) {
+                    saveLog(tenancy, savedRow, PaymentLogType.ADVANCE_APPLIED, applied, month, null, advanceLogDate);
+                }
             } else if (existing.get().getRentAmount() == null) {
-                existing.get().setRentAmount(price);
-                existing.get().setRentPaidAmount(0L);
+                long applied = rentDue == null ? 0L : Math.min(rentDue, remainingAdvance);
+                remainingAdvance -= applied;
+                existing.get().setRentAmount(rentDue);
+                existing.get().setRentPaidAmount(applied);
+                existing.get().setAdvanceAppliedAmount(applied);
+                if (applied > 0) {
+                    saveLog(tenancy, existing.get(), PaymentLogType.ADVANCE_APPLIED, applied, month, null, advanceLogDate);
+                }
+            } else if (remainingAdvance > 0) {
+                // Existing rent row with advance still unapplied (e.g. created before
+                // advance application, or a month the remaining advance now reaches):
+                // top it up oldest-first. Already-applied advance was subtracted above.
+                Payment row = existing.get();
+                long paid = row.getRentPaidAmount() == null ? 0L : row.getRentPaidAmount();
+                long pending = row.getRentAmount() - paid;
+                if (pending > 0) {
+                    long applied = Math.min(pending, remainingAdvance);
+                    remainingAdvance -= applied;
+                    row.setRentPaidAmount(paid + applied);
+                    long prevApplied = row.getAdvanceAppliedAmount() == null ? 0L : row.getAdvanceAppliedAmount();
+                    row.setAdvanceAppliedAmount(prevApplied + applied);
+                    if (applied > 0) {
+                        saveLog(tenancy, row, PaymentLogType.ADVANCE_APPLIED, applied, month, null, advanceLogDate);
+                    }
+                }
+            }
+            // Advance still left at the current bound: create the next month too
+            // (it is covered, partly or fully, by the advance). Uncovered future
+            // months are not created here; they appear when their month arrives.
+            if (m.equals(last) && remainingAdvance > 0 && rentDue != null && rentDue > 0) {
+                last = last.plusMonths(1);
+            }
+            m = m.plusMonths(1);
+        }
+    }
+
+    /**
+     * Tenancies created before the payment log existed have an advance applied to
+     * rent rows but no log entries. Backfill once, from the tenancy's own advance
+     * figures: one receipt (dated when the tenancy was created) and one applied
+     * entry per row that already carries applied advance. No-op when either kind
+     * of entry already exists (new tenancies log at assign/record time).
+     */
+    private void backfillLegacyAdvanceLogs(Tenancy tenancy, LocalDate fallbackDate) {
+        long advancePaid = tenancy.getAdvancePaid() == null ? 0L : tenancy.getAdvancePaid();
+        if (advancePaid <= 0) {
+            return;
+        }
+        LocalDate receiptDate = tenancy.getCreatedAt() != null
+                ? LocalDate.ofInstant(tenancy.getCreatedAt(), clock.getZone())
+                : fallbackDate;
+        if (paymentLogRepository.countByTenancyAndType(tenancy, PaymentLogType.ADVANCE_RECEIVED) == 0) {
+            saveLog(tenancy, null, PaymentLogType.ADVANCE_RECEIVED, advancePaid, null, null, receiptDate);
+        }
+        if (paymentLogRepository.countByTenancyAndType(tenancy, PaymentLogType.ADVANCE_APPLIED) == 0) {
+            for (Payment row : paymentRepository.findByTenancyOrderByMonthDesc(tenancy)) {
+                long applied = row.getAdvanceAppliedAmount() == null ? 0L : row.getAdvanceAppliedAmount();
+                if (applied > 0) {
+                    saveLog(tenancy, row, PaymentLogType.ADVANCE_APPLIED, applied, row.getMonth(), null, receiptDate);
+                }
             }
         }
+    }
+
+    private PaymentLog saveLog(Tenancy tenancy, Payment payment, PaymentLogType type, Long amount,
+                               String month, BillType billType, LocalDate date) {
+        return paymentLogRepository.save(PaymentLog.builder()
+                .tenancy(tenancy).payment(payment).type(type).amount(amount)
+                .month(month).billType(billType).date(date)
+                .build());
+    }
+
+    /** Log an advance receipt (at assign time, via TenancyService). No-op for a zero advance. */
+    @Transactional
+    public void logAdvanceReceived(Tenancy tenancy, Long amount, LocalDate date) {
+        if (amount != null && amount > 0) {
+            saveLog(tenancy, null, PaymentLogType.ADVANCE_RECEIVED, amount, null, null,
+                    date == null ? today() : date);
+        }
+    }
+
+    /** Rent due for one month: the month's price, pro-rated per day in the move-in month. */
+    private static Long rentDueFor(Tenancy tenancy, YearMonth month, Long price) {
+        if (price == null) {
+            return null;
+        }
+        if (!month.equals(YearMonth.from(tenancy.getStartDate()))) {
+            return price;
+        }
+        int daysInMonth = month.lengthOfMonth();
+        int remainingDays = daysInMonth - tenancy.getStartDate().getDayOfMonth() + 1;
+        if (remainingDays >= daysInMonth) {
+            return price;
+        }
+        // Round half up to whole rupees: floor((2 * price * remainingDays + daysInMonth) / (2 * daysInMonth)).
+        return (price * remainingDays * 2 + daysInMonth) / (2L * daysInMonth);
     }
 
     public Tenancy requireTenancy(Long tenancyId) {
@@ -123,6 +256,12 @@ public class PaymentService {
         return new PaymentDtos.PaymentResponse(p.getId(), p.getTenancy().getId(), p.getMonth(), rent, electricity, water);
     }
 
+    public static PaymentDtos.PaymentLogResponse toLogResponse(PaymentLog log) {
+        return new PaymentDtos.PaymentLogResponse(log.getId(), log.getDate(), log.getType(), log.getAmount(),
+                log.getMonth(), log.getBillType(),
+                log.getPayment() == null ? null : log.getPayment().getId());
+    }
+
     // ---------- owner endpoints ----------
 
     /** Write transaction on purpose: ensuring this month's rent row may create rows. */
@@ -139,10 +278,82 @@ public class PaymentService {
                 .toList();
     }
 
+    /** Summary for the owner's room "Current Payment" tab, for any tenancy (current or past). */
+    @Transactional
+    public PaymentDtos.PaymentSummaryResponse getPaymentSummary(Long tenancyId) {
+        return toPaymentSummary(requireTenancy(tenancyId));
+    }
+
+    /** Same summary, started from the room: uses the room's current tenant. 404 when the room is vacant. */
+    @Transactional
+    public PaymentDtos.PaymentSummaryResponse getCurrentPaymentSummary(Room room) {
+        Tenancy tenancy = tenancyRepository.findByRoomAndEndDateIsNull(room)
+                .orElseThrow(() -> new NotFoundException("No current tenant for this room."));
+        return toPaymentSummary(tenancy);
+    }
+
+    private PaymentDtos.PaymentSummaryResponse toPaymentSummary(Tenancy tenancy) {
+        ensureRentRows(tenancy);
+        List<Payment> rows = paymentRepository.findByTenancyOrderByMonthDesc(tenancy);
+
+        // Totals since move-in, exactly as the Summary table adds them up: a bill counts
+        // as paid only when its paid flag is set; unset bills (null amount) count as 0.
+        long rentBilled = 0, rentPaid = 0;
+        long electricityBilled = 0, electricityPaid = 0;
+        long waterBilled = 0, waterPaid = 0;
+        List<PaymentDtos.MonthlyRentRowResponse> monthlyRent = new ArrayList<>();
+        for (Payment p : rows) {
+            if (p.getRentAmount() != null) {
+                long paid = p.getRentPaidAmount() == null ? 0L : p.getRentPaidAmount();
+                long pending = p.getRentAmount() - paid;
+                rentBilled += p.getRentAmount();
+                rentPaid += paid;
+                RentPaymentStatus status = pending <= 0 ? RentPaymentStatus.PAID
+                        : paid > 0 ? RentPaymentStatus.PARTLY_PAID : RentPaymentStatus.UNPAID;
+                monthlyRent.add(new PaymentDtos.MonthlyRentRowResponse(
+                        p.getId(), p.getMonth(), p.getRentAmount(), paid, pending, status));
+            }
+            if (p.getElectricityAmount() != null) {
+                electricityBilled += p.getElectricityAmount();
+                if (p.isElectricityPaid()) electricityPaid += p.getElectricityAmount();
+            }
+            if (p.getWaterAmount() != null) {
+                waterBilled += p.getWaterAmount();
+                if (p.isWaterPaid()) waterPaid += p.getWaterAmount();
+            }
+        }
+
+        var tenantName = tenancy.getTenant().getFullName() != null
+                ? tenancy.getTenant().getFullName() : "Name not added yet";
+        return new PaymentDtos.PaymentSummaryResponse(
+                tenancy.getId(), tenancy.getRoom().getId(), tenancy.getRoom().getName(), tenancy.getRoom().getStatus(),
+                tenancy.getTenant().getId(), tenantName, tenancy.getStartDate(), tenancy.getEndDate(),
+                tenancy.getAdvancePaid(),
+                summaryLine(rentBilled, rentPaid),
+                summaryLine(electricityBilled, electricityPaid),
+                summaryLine(waterBilled, waterPaid),
+                summaryLine(rentBilled + electricityBilled + waterBilled, rentPaid + electricityPaid + waterPaid),
+                monthlyRent,
+                rows.stream().map(PaymentService::toResponse).toList(),
+                paymentLogRepository.findByTenancyOrderByDateDescIdDesc(tenancy).stream()
+                        .map(PaymentService::toLogResponse).toList());
+    }
+
+    private static PaymentDtos.SummaryLineResponse summaryLine(long billed, long paid) {
+        return new PaymentDtos.SummaryLineResponse(billed, paid, billed - paid);
+    }
+
     @Transactional
     public void addBill(Long tenancyId, PaymentDtos.AddBillRequest req) {
         assertAmount(req.amount());
         YearMonth month = parseMonth(req.month());
+        // A month's electricity/water amount is only known at the end of that
+        // month (meter reading), so it can be added only after the month ends.
+        // Rent for the month exists from its start; utilities do not.
+        if (!month.isBefore(YearMonth.from(today()))) {
+            throw new ConflictException("Utility bills for " + month.format(MONTH_FMT)
+                    + " can be added only after the month ends.");
+        }
         Tenancy tenancy = requireTenancy(tenancyId);
         var existing = paymentRepository.findByTenancyAndMonth(tenancy, month.format(MONTH_FMT));
         Payment row;
@@ -163,21 +374,51 @@ public class PaymentService {
             row.setWaterAmount(req.amount());
             row.setWaterPaid(paid);
         }
-        paymentRepository.save(row);
+        Payment savedRow = paymentRepository.save(row);
+        saveLog(tenancy, savedRow, PaymentLogType.BILL_ADDED, req.amount(), req.month(), req.type(), today());
+        if (paid) {
+            saveLog(tenancy, savedRow, PaymentLogType.BILL_PAID, req.amount(), req.month(), req.type(), today());
+        }
+    }
+
+    /**
+     * Room id for a payment, for the controller's visibility check. Must run inside a
+     * transaction: with open-in-view off, the payment loaded by the controller is
+     * detached and its lazy tenancy proxy cannot be initialized there
+     * ("Could not initialize proxy [Tenancy#..] - no session").
+     */
+    @Transactional(readOnly = true)
+    public Long requireRoomIdOfPayment(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new NotFoundException("Bill not found."));
+        return payment.getTenancy().getRoom().getId();
     }
 
     @Transactional
     public PaymentDtos.PaymentResponse updateBill(Long paymentId, BillType type, PaymentDtos.UpdateBillRequest req) {
         Payment row = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new NotFoundException("Bill not found."));
-        if (type == BillType.ELECTRICITY) {
-            if (row.getElectricityAmount() == null) throw new NotFoundException("Bill not found.");
-            if (req.amount() != null) { assertAmount(req.amount()); row.setElectricityAmount(req.amount()); }
-            if (req.paid() != null) row.setElectricityPaid(req.paid());
+        boolean wasElectricity = type == BillType.ELECTRICITY;
+        Long oldAmount = wasElectricity ? row.getElectricityAmount() : row.getWaterAmount();
+        if (oldAmount == null) throw new NotFoundException("Bill not found.");
+        boolean oldPaid = wasElectricity ? row.isElectricityPaid() : row.isWaterPaid();
+        if (req.amount() != null) assertAmount(req.amount());
+        Long newAmount = req.amount() != null ? req.amount() : oldAmount;
+        boolean newPaid = req.paid() != null ? req.paid() : oldPaid;
+        if (wasElectricity) {
+            row.setElectricityAmount(newAmount);
+            row.setElectricityPaid(newPaid);
         } else {
-            if (row.getWaterAmount() == null) throw new NotFoundException("Bill not found.");
-            if (req.amount() != null) { assertAmount(req.amount()); row.setWaterAmount(req.amount()); }
-            if (req.paid() != null) row.setWaterPaid(req.paid());
+            row.setWaterAmount(newAmount);
+            row.setWaterPaid(newPaid);
+        }
+        if (!newAmount.equals(oldAmount)) {
+            saveLog(row.getTenancy(), row, PaymentLogType.BILL_UPDATED, newAmount, row.getMonth(), type, today());
+        }
+        if (newPaid && !oldPaid) {
+            saveLog(row.getTenancy(), row, PaymentLogType.BILL_PAID, newAmount, row.getMonth(), type, today());
+        } else if (!newPaid && oldPaid) {
+            saveLog(row.getTenancy(), row, PaymentLogType.BILL_UNPAID, newAmount, row.getMonth(), type, today());
         }
         return toResponse(row);
     }
@@ -199,6 +440,41 @@ public class PaymentService {
             throw new ConflictException("Only Rs. " + pending + " is pending for this month.");
         }
         row.setRentPaidAmount(paid + req.amount());
+        saveLog(tenancy, row, PaymentLogType.RENT_PAYMENT, req.amount(), req.month(), null, today());
+    }
+
+    /**
+     * Advance money received after move-in (e.g. tenant pays several months ahead
+     * in April). Adds to the tenancy's advance total, logs the receipt, then
+     * applies it oldest-first — creating advance-covered future months — with
+     * each application logged on the receipt date.
+     */
+    @Transactional
+    public void recordAdvancePayment(Long tenancyId, PaymentDtos.RecordAdvanceRequest req) {
+        assertAmount(req.amount());
+        LocalDate paidDate = parseAdvanceDate(req.date());
+        Tenancy tenancy = requireTenancy(tenancyId);
+        long current = tenancy.getAdvancePaid() == null ? 0L : tenancy.getAdvancePaid();
+        tenancy.setAdvancePaid(current + req.amount());
+        tenancyRepository.save(tenancy);
+        saveLog(tenancy, null, PaymentLogType.ADVANCE_RECEIVED, req.amount(), null, null, paidDate);
+        ensureRentRowsInternal(tenancy, paidDate);
+    }
+
+    private LocalDate parseAdvanceDate(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return today();
+        }
+        LocalDate date;
+        try {
+            date = LocalDate.parse(raw.trim());
+        } catch (DateTimeParseException e) {
+            throw new ConflictException("Enter a valid advance date.");
+        }
+        if (date.isAfter(today())) {
+            throw new ConflictException("Advance date cannot be in the future.");
+        }
+        return date;
     }
 
     // ---------- room history / reminders ----------

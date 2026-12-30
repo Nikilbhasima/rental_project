@@ -2,6 +2,7 @@ package com.my_housing.rental_backend.core.tenancy.service;
 
 import com.my_housing.rental_backend.config.exception.custom.ConflictException;
 import com.my_housing.rental_backend.config.exception.custom.NotFoundException;
+import com.my_housing.rental_backend.core.payment.service.PaymentService;
 import com.my_housing.rental_backend.core.room.entity.Room;
 import com.my_housing.rental_backend.core.room.repo.RoomRepository;
 import com.my_housing.rental_backend.core.room.service.RoomService;
@@ -32,6 +33,7 @@ public class TenancyService {
     private final RoomRepository roomRepository;
     private final TenantService tenantService;
     private final RoomService roomService;
+    private final PaymentService paymentService;
     private final Clock clock;
 
     @Transactional
@@ -82,11 +84,16 @@ public class TenancyService {
 
         for (int i = 0; i < targets.size(); i++) {
             Room room = targets.get(i);
-            tenancyRepository.save(Tenancy.builder()
+            Tenancy tenancy = tenancyRepository.save(Tenancy.builder()
                     .room(room).tenant(tenant).startDate(startDate).endDate(null)
                     .advancePaid(advances.get(i)).build());
             room.setStatus(RoomStatus.RENTED);
             roomRepository.save(room);
+            // Log the advance receipt, then create the monthly payment straight away:
+            // rent rows from the move-in month (pro-rated when mid-month) at the room
+            // price, with the advance applied oldest-first.
+            paymentService.logAdvanceReceived(tenancy, advances.get(i), LocalDate.now(clock));
+            paymentService.ensureRentRows(tenancy);
         }
         return new TenancyDtos.AssignRoomsResponse(targets.size());
     }

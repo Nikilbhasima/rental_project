@@ -3,7 +3,6 @@ package com.my_housing.rental_backend.core.payment.controller;
 import com.my_housing.rental_backend.config.exception.custom.NotFoundException;
 import com.my_housing.rental_backend.config.response.MessageParameter;
 import com.my_housing.rental_backend.core.payment.dto.PaymentDtos;
-import com.my_housing.rental_backend.core.payment.repo.PaymentRepository;
 import com.my_housing.rental_backend.core.payment.service.PaymentService;
 import com.my_housing.rental_backend.core.room.service.RoomService;
 import com.my_housing.rental_backend.enums.BillType;
@@ -20,7 +19,6 @@ import java.util.List;
 public class PaymentController {
 
     private final PaymentService paymentService;
-    private final PaymentRepository paymentRepository;
     private final RoomService roomService;
     private final CurrentUser currentUser;
 
@@ -31,6 +29,16 @@ public class PaymentController {
         var tenancy = paymentService.requireTenancy(tenancyId);
         roomService.requireVisible(tenancy.getRoom().getId());
         return paymentService.getPayments(tenancyId);
+    }
+
+    /** Owner "Current Payment" tab for one tenancy: Summary totals + monthly rent rows + payment rows. */
+    @GetMapping("/api/tenancies/{tenancyId}/payment-summary")
+    @MessageParameter(message = "Payment summary fetched successfully")
+    PaymentDtos.PaymentSummaryResponse getPaymentSummary(@PathVariable Long tenancyId) {
+        // Owner only (security chain). Check the tenancy's room belongs to this owner.
+        var tenancy = paymentService.requireTenancy(tenancyId);
+        roomService.requireVisible(tenancy.getRoom().getId());
+        return paymentService.getPaymentSummary(tenancyId);
     }
 
     @PostMapping("/api/tenancies/{tenancyId}/bills")
@@ -51,10 +59,20 @@ public class PaymentController {
         } catch (IllegalArgumentException e) {
             throw new NotFoundException("Bill not found.");
         }
-        var payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new NotFoundException("Bill not found."));
-        roomService.requireVisible(payment.getTenancy().getRoom().getId());
+        // Resolve the room inside the service transaction: the payment loaded here
+        // would be detached (open-in-view is off) and its lazy tenancy proxy
+        // cannot be initialized in the controller.
+        roomService.requireVisible(paymentService.requireRoomIdOfPayment(paymentId));
         return paymentService.updateBill(paymentId, billType, req);
+    }
+
+    /** Advance money received after move-in: logged, added to the tenancy advance, applied to rent. */
+    @PostMapping("/api/tenancies/{tenancyId}/advance-payments")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void recordAdvance(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.RecordAdvanceRequest req) {
+        var tenancy = paymentService.requireTenancy(tenancyId);
+        roomService.requireVisible(tenancy.getRoom().getId());
+        paymentService.recordAdvancePayment(tenancyId, req);
     }
 
     @PostMapping("/api/tenancies/{tenancyId}/rent-payments")
