@@ -46,6 +46,7 @@ export type PaymentLogType =
   | "rent_payment"
   | "bill_added"
   | "bill_updated"
+  | "bill_payment"
   | "bill_paid"
   | "bill_unpaid";
 
@@ -63,6 +64,13 @@ export interface PaymentLog {
 export interface RecordRentPaymentRequest {
   tenancyId: number;
   month: string;
+  amount: number;
+}
+
+// One payment spread across several months' rent (or utility bills):
+// smallest pending amount is paid first.
+export interface RecordBulkPaymentRequest {
+  tenancyId: number;
   amount: number;
 }
 
@@ -85,4 +93,5 @@ export interface UpdateBillRequest {
   type: BillType;
   amount?: number;
   paid?: boolean;
+  paidAmount?: number; // payment received now (partial allowed)
 }

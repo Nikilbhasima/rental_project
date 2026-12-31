@@ -4,12 +4,15 @@ import {
   addBill,
   fetchCurrentPaymentSummary,
   recordAdvancePayment,
+  recordBulkRentPayment,
+  recordBulkUtilityPayment,
   recordRentPayment,
   updateBill,
 } from "./paymentApi";
 import type {
   AddBillRequest,
   RecordAdvanceRequest,
+  RecordBulkPaymentRequest,
   RecordRentPaymentRequest,
   UpdateBillRequest,
 } from "./paymentTypes";
@@ -31,6 +34,34 @@ export function useRecordRentPayment() {
 
   return useMutation<void, AxiosError<{ message: string }>, RecordRentPaymentRequest>({
     mutationFn: recordRentPayment,
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["current_payment_summary"],
+      });
+    },
+  });
+}
+
+export function useRecordBulkRentPayment() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, AxiosError<{ message: string }>, RecordBulkPaymentRequest>({
+    mutationFn: recordBulkRentPayment,
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["current_payment_summary"],
+      });
+    },
+  });
+}
+
+export function useRecordBulkUtilityPayment() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, AxiosError<{ message: string }>, RecordBulkPaymentRequest>({
+    mutationFn: recordBulkUtilityPayment,
 
     onSuccess: () => {
       queryClient.invalidateQueries({

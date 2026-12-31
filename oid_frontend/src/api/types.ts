@@ -187,6 +187,7 @@ export type BillType = "electricity" | "water";
 export interface Bill {
   amount: number;
   paid: boolean;
+  paidAmount?: number; // amount paid so far (equals amount when paid is true)
 }
 
 export interface RentRecord {

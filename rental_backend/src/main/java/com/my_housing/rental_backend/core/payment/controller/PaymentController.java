@@ -75,6 +75,24 @@ public class PaymentController {
         paymentService.recordAdvancePayment(tenancyId, req);
     }
 
+    /** One amount covering multiple months' rent: smallest pending month first. */
+    @PostMapping("/api/tenancies/{tenancyId}/rent-payments/bulk")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void recordBulkRent(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.RecordBulkPaymentRequest req) {
+        var tenancy = paymentService.requireTenancy(tenancyId);
+        roomService.requireVisible(tenancy.getRoom().getId());
+        paymentService.recordBulkRentPayment(tenancyId, req);
+    }
+
+    /** One amount covering multiple utility bills: smallest pending bill first. */
+    @PostMapping("/api/tenancies/{tenancyId}/utility-payments")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void recordBulkUtilities(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.RecordBulkPaymentRequest req) {
+        var tenancy = paymentService.requireTenancy(tenancyId);
+        roomService.requireVisible(tenancy.getRoom().getId());
+        paymentService.recordBulkUtilityPayment(tenancyId, req);
+    }
+
     @PostMapping("/api/tenancies/{tenancyId}/rent-payments")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void recordRent(@PathVariable Long tenancyId, @Valid @RequestBody PaymentDtos.RecordRentRequest req) {

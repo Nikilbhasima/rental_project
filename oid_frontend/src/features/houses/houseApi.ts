@@ -9,6 +9,7 @@ import type {
   RoomList,
   AssignTenant,
   PriceHistory,
+  PastTenant,
 } from "./houseTypes";
 import { BASE_URL } from "../../lib/config";
 import type { ApiResponse, Room } from "../../api/types";
@@ -120,6 +121,13 @@ export async function updateRoomPrice({
 export async function fetchPriceHistory(roomId:number):Promise<PriceHistory[]>{
     const response =await axiosInstance.get<ApiResponse<PriceHistory[]>>(
     `${ROOM_BASE_URL}/${roomId}/price-history`,
+  );
+  return response?.data?.data;
+}
+
+export async function fetchPastTenant(roomId:number):Promise<PastTenant[]>{
+    const response =await axiosInstance.get<ApiResponse<PastTenant[]>>(
+    `${ROOM_BASE_URL}/${roomId}/tenancies`,
   );
   return response?.data?.data;
 }

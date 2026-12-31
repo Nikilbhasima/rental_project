@@ -94,3 +94,14 @@ export interface PriceHistory{
   oldPrice:number;
   newPrice:number;
 }
+
+export interface PastTenant{
+  id:number;
+  roomId:number;
+  tenantId:number;
+  tenantName:string;
+  phone:string;
+  email:string;
+  startDate:string;
+  endDate:string | null;
+}

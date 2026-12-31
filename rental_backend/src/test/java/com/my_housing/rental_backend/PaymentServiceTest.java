@@ -57,6 +57,85 @@ class PaymentServiceTest {
         tenancy = Tenancy.builder().id(7L).startDate(java.time.LocalDate.of(2026, 3, 1)).advancePaid(0L).build();
     }
 
+    private void stubRowsForBulk(List<Payment> rows) {
+        when(tenancyRepository.findById(7L)).thenReturn(Optional.of(tenancy));
+        org.mockito.Mockito.lenient().when(paymentRepository.findByTenancyAndMonth(
+                        org.mockito.ArgumentMatchers.eq(tenancy), org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(inv -> rows.stream()
+                        .filter(r -> r.getMonth().equals(inv.getArgument(1)))
+                        .findFirst());
+        org.mockito.Mockito.lenient().when(paymentRepository.findByTenancyOrderByMonthDesc(tenancy))
+                .thenReturn(rows);
+        var room = Room.builder().id(3L).monthlyRent(1500L).build();
+        tenancy.setRoom(room);
+        org.mockito.Mockito.lenient().when(priceChangeRepository.findByRoomOrderByDateAscIdAsc(room)).thenReturn(List.of());
+        org.mockito.Mockito.lenient().when(paymentLogRepository.save(any(PaymentLog.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void recordBulkRentPayment_paysTwoMonthsTogetherAndPaysSmallerFirst() {
+        // Nov and Dec rent Rs 1,500 each; tenant pays Rs 2,000 in one payment:
+        // November is marked paid and December gets Rs 500 (Rs 1,000 pending).
+        Payment nov = Payment.builder().id(1L).tenancy(tenancy).month("2026-11")
+                .rentAmount(1500L).rentPaidAmount(0L).build();
+        Payment dec = Payment.builder().id(2L).tenancy(tenancy).month("2026-12")
+                .rentAmount(1500L).rentPaidAmount(0L).build();
+        stubRowsForBulk(List.of(nov, dec));
+
+        service.recordBulkRentPayment(7L, new PaymentDtos.RecordBulkPaymentRequest(2000L));
+
+        assertThat(nov.getRentPaidAmount()).isEqualTo(1500L);
+        assertThat(dec.getRentPaidAmount()).isEqualTo(500L);
+        assertThat(dec.getRentAmount() - dec.getRentPaidAmount()).isEqualTo(1000L);
+
+        // Different pending amounts: the smaller one is paid first.
+        Payment oct = Payment.builder().id(3L).tenancy(tenancy).month("2026-10")
+                .rentAmount(1000L).rentPaidAmount(0L).build();
+        Payment sep = Payment.builder().id(4L).tenancy(tenancy).month("2026-09")
+                .rentAmount(2500L).rentPaidAmount(0L).build();
+        stubRowsForBulk(List.of(oct, sep));
+        service.recordBulkRentPayment(7L, new PaymentDtos.RecordBulkPaymentRequest(1500L));
+
+        assertThat(oct.getRentPaidAmount()).isEqualTo(1000L); // smaller (1,000) paid in full
+        assertThat(sep.getRentPaidAmount()).isEqualTo(500L);  // remaining 500 goes to the larger
+
+        assertThatThrownBy(() -> service.recordBulkRentPayment(7L,
+                new PaymentDtos.RecordBulkPaymentRequest(10000L)))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void recordBulkUtilityPayment_paysSmallerWaterBillFirst() {
+        Payment row = Payment.builder().id(1L).tenancy(tenancy).month("2026-10")
+                .electricityAmount(300L).waterAmount(200L).build();
+        when(tenancyRepository.findById(7L)).thenReturn(Optional.of(tenancy));
+        when(paymentRepository.findByTenancyOrderByMonthDesc(tenancy)).thenReturn(List.of(row));
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(row));
+        List<PaymentLog> logs = new ArrayList<>();
+        when(paymentLogRepository.save(any(PaymentLog.class))).thenAnswer(inv -> {
+            logs.add(inv.getArgument(0));
+            return inv.getArgument(0);
+        });
+
+        // Water Rs 200 + electricity Rs 300 = Rs 500 total; tenant pays Rs 400:
+        // water is marked paid, Rs 100 remains for electricity.
+        service.recordBulkUtilityPayment(7L, new PaymentDtos.RecordBulkPaymentRequest(400L));
+
+        assertThat(row.isWaterPaid()).isTrue();
+        assertThat(row.waterPaidTotal()).isEqualTo(200L);
+        assertThat(row.isElectricityPaid()).isFalse();
+        assertThat(row.electricityPaidTotal()).isEqualTo(200L);
+        assertThat(row.getElectricityAmount() - row.electricityPaidTotal()).isEqualTo(100L);
+
+        // Paying the remaining Rs 100 on electricity alone marks it fully paid.
+        service.updateBill(1L, BillType.ELECTRICITY,
+                new PaymentDtos.UpdateBillRequest(null, null, 100L));
+        assertThat(row.isElectricityPaid()).isTrue();
+        assertThat(row.electricityPaidTotal()).isEqualTo(300L);
+        assertThat(logs).extracting(PaymentLog::getType).contains(PaymentLogType.BILL_PAYMENT, PaymentLogType.BILL_PAID);
+    }
+
     @Test
     void recordRentPayment_rejectsAmountAbovePending() {
         Payment row = Payment.builder().id(1L).tenancy(tenancy).month("2026-11")

@@ -26,7 +26,10 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Monthly payment rows for a tenancy.
@@ -250,9 +253,9 @@ public class PaymentService {
         PaymentDtos.RentResponse rent = p.getRentAmount() == null ? null
                 : new PaymentDtos.RentResponse(p.getRentAmount(), p.getRentPaidAmount() == null ? 0L : p.getRentPaidAmount());
         PaymentDtos.BillResponse electricity = p.getElectricityAmount() == null ? null
-                : new PaymentDtos.BillResponse(p.getElectricityAmount(), p.isElectricityPaid());
+                : new PaymentDtos.BillResponse(p.getElectricityAmount(), p.electricityPaidTotal(), p.isElectricityPaid());
         PaymentDtos.BillResponse water = p.getWaterAmount() == null ? null
-                : new PaymentDtos.BillResponse(p.getWaterAmount(), p.isWaterPaid());
+                : new PaymentDtos.BillResponse(p.getWaterAmount(), p.waterPaidTotal(), p.isWaterPaid());
         return new PaymentDtos.PaymentResponse(p.getId(), p.getTenancy().getId(), p.getMonth(), rent, electricity, water);
     }
 
@@ -296,8 +299,8 @@ public class PaymentService {
         ensureRentRows(tenancy);
         List<Payment> rows = paymentRepository.findByTenancyOrderByMonthDesc(tenancy);
 
-        // Totals since move-in, exactly as the Summary table adds them up: a bill counts
-        // as paid only when its paid flag is set; unset bills (null amount) count as 0.
+        // Totals since move-in: a bill counts its amount paid when marked paid, or its
+        // partial paid amount otherwise; unset bills (null amount) count as 0.
         long rentBilled = 0, rentPaid = 0;
         long electricityBilled = 0, electricityPaid = 0;
         long waterBilled = 0, waterPaid = 0;
@@ -315,11 +318,11 @@ public class PaymentService {
             }
             if (p.getElectricityAmount() != null) {
                 electricityBilled += p.getElectricityAmount();
-                if (p.isElectricityPaid()) electricityPaid += p.getElectricityAmount();
+                electricityPaid += p.electricityPaidTotal();
             }
             if (p.getWaterAmount() != null) {
                 waterBilled += p.getWaterAmount();
-                if (p.isWaterPaid()) waterPaid += p.getWaterAmount();
+                waterPaid += p.waterPaidTotal();
             }
         }
 
@@ -369,10 +372,10 @@ public class PaymentService {
         boolean paid = Boolean.TRUE.equals(req.paid());
         if (req.type() == BillType.ELECTRICITY) {
             row.setElectricityAmount(req.amount());
-            row.setElectricityPaid(paid);
+            row.applyElectricityPayment(paid ? req.amount() : 0L);
         } else {
             row.setWaterAmount(req.amount());
-            row.setWaterPaid(paid);
+            row.applyWaterPayment(paid ? req.amount() : 0L);
         }
         Payment savedRow = paymentRepository.save(row);
         saveLog(tenancy, savedRow, PaymentLogType.BILL_ADDED, req.amount(), req.month(), req.type(), today());
@@ -398,29 +401,137 @@ public class PaymentService {
     public PaymentDtos.PaymentResponse updateBill(Long paymentId, BillType type, PaymentDtos.UpdateBillRequest req) {
         Payment row = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new NotFoundException("Bill not found."));
-        boolean wasElectricity = type == BillType.ELECTRICITY;
-        Long oldAmount = wasElectricity ? row.getElectricityAmount() : row.getWaterAmount();
+        boolean isElectricity = type == BillType.ELECTRICITY;
+        Long oldAmount = isElectricity ? row.getElectricityAmount() : row.getWaterAmount();
         if (oldAmount == null) throw new NotFoundException("Bill not found.");
-        boolean oldPaid = wasElectricity ? row.isElectricityPaid() : row.isWaterPaid();
+        long oldPaidAmount = isElectricity ? row.electricityPaidTotal() : row.waterPaidTotal();
+        boolean oldPaid = oldPaidAmount >= oldAmount;
         if (req.amount() != null) assertAmount(req.amount());
-        Long newAmount = req.amount() != null ? req.amount() : oldAmount;
-        boolean newPaid = req.paid() != null ? req.paid() : oldPaid;
-        if (wasElectricity) {
+        long newAmount = req.amount() != null ? req.amount() : oldAmount;
+
+        // paidAmount = payment received now (added to what was already paid);
+        // it takes precedence over the paid flag.
+        long newPaidAmount;
+        if (req.paidAmount() != null) {
+            newPaidAmount = Math.min(oldPaidAmount + req.paidAmount(), newAmount);
+        } else if (req.paid() != null) {
+            newPaidAmount = req.paid() ? newAmount : 0L;
+        } else {
+            newPaidAmount = Math.min(oldPaidAmount, newAmount);
+        }
+        boolean newPaid = newPaidAmount >= newAmount;
+        if (isElectricity) {
             row.setElectricityAmount(newAmount);
-            row.setElectricityPaid(newPaid);
+            row.applyElectricityPayment(newPaidAmount);
         } else {
             row.setWaterAmount(newAmount);
-            row.setWaterPaid(newPaid);
+            row.applyWaterPayment(newPaidAmount);
         }
-        if (!newAmount.equals(oldAmount)) {
+        paymentRepository.save(row);
+        if (newAmount != oldAmount) {
             saveLog(row.getTenancy(), row, PaymentLogType.BILL_UPDATED, newAmount, row.getMonth(), type, today());
         }
         if (newPaid && !oldPaid) {
             saveLog(row.getTenancy(), row, PaymentLogType.BILL_PAID, newAmount, row.getMonth(), type, today());
         } else if (!newPaid && oldPaid) {
             saveLog(row.getTenancy(), row, PaymentLogType.BILL_UNPAID, newAmount, row.getMonth(), type, today());
+        } else if (newPaidAmount != oldPaidAmount) {
+            saveLog(row.getTenancy(), row, PaymentLogType.BILL_PAYMENT, newPaidAmount - oldPaidAmount,
+                    row.getMonth(), type, today());
         }
         return toResponse(row);
+    }
+
+    /**
+     * One payment covering several months' rent at once: the smallest pending
+     * amounts are cleared first, and the remainder goes to the next month (so a
+     * part-payment always lands on the last month reached). Every month's slice
+     * is logged separately. Month-specific part payments still use {@link #recordRentPayment}.
+     */
+    @Transactional
+    public void recordBulkRentPayment(Long tenancyId, PaymentDtos.RecordBulkPaymentRequest req) {
+        assertAmount(req.amount());
+        Tenancy tenancy = requireTenancy(tenancyId);
+        ensureRentRows(tenancy);
+        List<Payment> rows = paymentRepository.findByTenancyOrderByMonthDesc(tenancy).stream()
+                .filter(p -> p.getRentAmount() != null)
+                .filter(p -> rentPending(p) > 0)
+                .sorted(pendingFirstOrder())
+                .toList();
+        long totalPending = rows.stream().mapToLong(PaymentService::rentPending).sum();
+        if (totalPending == 0) {
+            throw new ConflictException("No rent is pending.");
+        }
+        if (req.amount() > totalPending) {
+            throw new ConflictException("Only Rs. " + totalPending + " rent is pending.");
+        }
+        long left = req.amount();
+        for (Payment row : rows) {
+            if (left <= 0) break;
+            long applied = Math.min(rentPending(row), left);
+            row.setRentPaidAmount((row.getRentPaidAmount() == null ? 0L : row.getRentPaidAmount()) + applied);
+            left -= applied;
+            saveLog(tenancy, row, PaymentLogType.RENT_PAYMENT, applied, row.getMonth(), null, today());
+        }
+        paymentRepository.saveAll(rows);
+    }
+
+    /**
+     * One payment covering several utility bills (water/electricity across months):
+     * smallest pending bill first, remainder on the next bill — e.g. water Rs 200 +
+     * electricity Rs 300 paid with Rs 400 clears water and leaves Rs 100 due on electricity.
+     */
+    @Transactional
+    public void recordBulkUtilityPayment(Long tenancyId, PaymentDtos.RecordBulkPaymentRequest req) {
+        assertAmount(req.amount());
+        Tenancy tenancy = requireTenancy(tenancyId);
+        record BulkItem(Payment row, BillType type, long pending) {}
+        List<BulkItem> items = new ArrayList<>();
+        for (Payment row : paymentRepository.findByTenancyOrderByMonthDesc(tenancy)) {
+            if (row.getElectricityAmount() != null && row.getElectricityAmount() - row.electricityPaidTotal() > 0) {
+                items.add(new BulkItem(row, BillType.ELECTRICITY, row.getElectricityAmount() - row.electricityPaidTotal()));
+            }
+            if (row.getWaterAmount() != null && row.getWaterAmount() - row.waterPaidTotal() > 0) {
+                items.add(new BulkItem(row, BillType.WATER, row.getWaterAmount() - row.waterPaidTotal()));
+            }
+        }
+        long totalPending = items.stream().mapToLong(BulkItem::pending).sum();
+        if (totalPending == 0) {
+            throw new ConflictException("No utility bill is pending.");
+        }
+        if (req.amount() > totalPending) {
+            throw new ConflictException("Only Rs. " + totalPending + " utility bills are pending.");
+        }
+        items.sort(Comparator.comparingLong(BulkItem::pending)
+                .thenComparing(item -> item.row().getMonth())
+                .thenComparing(item -> item.type().name()));
+        long left = req.amount();
+        Set<Payment> touched = new LinkedHashSet<>();
+        for (BulkItem item : items) {
+            if (left <= 0) break;
+            Payment row = item.row();
+            long applied = Math.min(item.pending(), left);
+            if (item.type() == BillType.ELECTRICITY) {
+                row.applyElectricityPayment(row.electricityPaidTotal() + applied);
+            } else {
+                row.applyWaterPayment(row.waterPaidTotal() + applied);
+            }
+            touched.add(row);
+            left -= applied;
+            long pendingAfter = item.pending() - applied;
+            saveLog(tenancy, row, pendingAfter == 0 ? PaymentLogType.BILL_PAID : PaymentLogType.BILL_PAYMENT,
+                    applied, row.getMonth(), item.type(), today());
+        }
+        paymentRepository.saveAll(touched);
+    }
+
+    private static long rentPending(Payment p) {
+        return p.getRentAmount() - (p.getRentPaidAmount() == null ? 0L : p.getRentPaidAmount());
+    }
+
+    /** Smallest pending amount first; equal amounts go to the oldest month first. */
+    private static Comparator<Payment> pendingFirstOrder() {
+        return Comparator.comparingLong(PaymentService::rentPending).thenComparing(Payment::getMonth);
     }
 
     @Transactional

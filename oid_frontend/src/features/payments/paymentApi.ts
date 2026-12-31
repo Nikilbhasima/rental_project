@@ -5,6 +5,7 @@ import type {
   AddBillRequest,
   PaymentSummary,
   RecordAdvanceRequest,
+  RecordBulkPaymentRequest,
   RecordRentPaymentRequest,
   UpdateBillRequest,
 } from "./paymentTypes";
@@ -29,6 +30,24 @@ export async function recordRentPayment({
 }: RecordRentPaymentRequest): Promise<void> {
   await axiosInstance.post(`${TENANCY_BASE_URL}/${tenancyId}/rent-payments`, {
     month,
+    amount,
+  });
+}
+
+export async function recordBulkRentPayment({
+  tenancyId,
+  amount,
+}: RecordBulkPaymentRequest): Promise<void> {
+  await axiosInstance.post(`${TENANCY_BASE_URL}/${tenancyId}/rent-payments/bulk`, {
+    amount,
+  });
+}
+
+export async function recordBulkUtilityPayment({
+  tenancyId,
+  amount,
+}: RecordBulkPaymentRequest): Promise<void> {
+  await axiosInstance.post(`${TENANCY_BASE_URL}/${tenancyId}/utility-payments`, {
     amount,
   });
 }
@@ -64,10 +83,15 @@ export async function updateBill({
   type,
   amount,
   paid,
+  paidAmount,
 }: UpdateBillRequest): Promise<Payment> {
   const response = await axiosInstance.patch<ApiResponse<Payment>>(
     `${PAYMENT_BASE_URL}/${paymentId}/bills/${type}`,
-    { amount, paid },
+    {
+      ...(amount !== undefined ? { amount } : {}),
+      ...(paid !== undefined ? { paid } : {}),
+      ...(paidAmount !== undefined ? { paidAmount } : {}),
+    },
   );
   return response?.data?.data;
 }

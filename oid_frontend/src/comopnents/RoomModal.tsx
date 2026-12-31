@@ -66,7 +66,7 @@ function RoomModal({
             {tabNav == "payments" && <PaymentsTab roomId={roomId}/>}   
             {tabNav == "roomPayments" && <PaymentHistoryModal/>}   
             {tabNav == "prices" && <PriceHistoryModal roomId={roomId}/>}   
-            {tabNav == "history" && <TenantHistoryModal/>}   
+            {tabNav == "history" && <TenantHistoryModal roomId={roomId}/>}   
         </div>
     </div>
   )

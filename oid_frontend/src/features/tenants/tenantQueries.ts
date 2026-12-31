@@ -43,7 +43,7 @@ export function useAssignTenant() {
       });
 
       queryClient.invalidateQueries({
-        queryKey: ["unassignRoomList"],
+        queryKey: ["unassignRoomList"], 
       });
 
       // The room is now rented and its Current Payment tab exists (monthly rent

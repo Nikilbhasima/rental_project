@@ -12,6 +12,7 @@ import {
   fetchRoomDetailById,
   updateRoomPrice,
   fetchPriceHistory,
+  fetchPastTenant,
 } from "./houseApi";
 import type { AddFlat, CreateHouse, CreatedFlat, CreatedHouse } from "./houseTypes";
 import type { Room } from "../../api/types";
@@ -140,6 +141,16 @@ export function useFetchPriceHistory(roomId: number) {
   return useQuery({
     queryKey: ["price_history", roomId],
     queryFn: () => fetchPriceHistory(roomId),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+
+export function useFetchPastTenant(roomId:number){
+    return useQuery({
+    queryKey: ["past_tenant", roomId],
+    queryFn: () => fetchPastTenant(roomId),
     staleTime: 0,
     gcTime: 0,
   });

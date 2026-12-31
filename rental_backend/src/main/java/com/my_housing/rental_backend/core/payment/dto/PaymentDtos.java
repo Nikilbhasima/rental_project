@@ -15,8 +15,8 @@ import java.util.List;
 public final class PaymentDtos {
     private PaymentDtos() {}
 
-    /** Utility bill. Serialized as {amount, paid}; null when not set for the month. */
-    public record BillResponse(Long amount, Boolean paid) {}
+    /** Utility bill. Serialized as {amount, paidAmount, paid}; null when not set for the month. */
+    public record BillResponse(Long amount, Long paidAmount, Boolean paid) {}
 
     /** Rent due for the month; paidAmount can be partial. */
     public record RentResponse(Long amount, Long paidAmount) {}
@@ -34,7 +34,16 @@ public final class PaymentDtos {
 
     public record UpdateBillRequest(
             @Positive(message = "Enter an amount greater than zero.") Long amount,
-            Boolean paid
+            Boolean paid,
+            @Positive(message = "Enter an amount greater than zero.") Long paidAmount
+    ) {}
+
+    /**
+     * One payment received covering several months/bills at once. Applied to the
+     * smallest pending amount first, then the next smallest (ties oldest month first).
+     */
+    public record RecordBulkPaymentRequest(
+            @NotNull @Positive(message = "Enter an amount greater than zero.") Long amount
     ) {}
 
     public record RecordRentRequest(
