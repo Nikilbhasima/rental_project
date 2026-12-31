@@ -3,6 +3,7 @@ import type { AxiosError } from "axios";
 import {
   addBill,
   fetchCurrentPaymentSummary,
+  fetchRoomPaymentHistory,
   recordAdvancePayment,
   recordBulkRentPayment,
   recordBulkUtilityPayment,
@@ -24,6 +25,15 @@ export function useCurrentPaymentSummary(roomId: number) {
   return useQuery({
     queryKey: ["current_payment_summary", roomId],
     queryFn: () => fetchCurrentPaymentSummary(roomId),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useRoomPaymentHistory(roomId: number) {
+  return useQuery({
+    queryKey: ["room_payment_history", roomId],
+    queryFn: () => fetchRoomPaymentHistory(roomId),
     staleTime: 0,
     gcTime: 0,
   });

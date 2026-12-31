@@ -14,6 +14,11 @@ export interface CreateHouse {
   address: string;
 }
 
+// Body of PUT /api/house/{id} — same fields as create, plus the house to edit.
+export interface UpdateHouse extends CreateHouse {
+  id: number;
+}
+
 export interface AddFlat {
   // Selected house id; null until the user picks a house in the dropdown.
   id: number | null;
@@ -25,6 +30,21 @@ export interface CreatedHouse {
   id: number;
   name: string;
   address: string;
+}
+
+// Body of PUT /api/flat/{flatId}.
+export interface UpdateFlat {
+  id: number;
+  name: string;
+}
+
+// Body of PUT /api/room/{roomId} (multipart built in houseApi.updateRoom).
+// photos empty = keep current photos; non-empty replaces all of them.
+export interface UpdateRoom {
+  name: string;
+  monthlyRent: number;
+  description: string;
+  photos: File[];
 }
 
 // What POST /api/flat/{houseId} actually returns (backend FlatResponse, envelope unwrapped in houseApi).

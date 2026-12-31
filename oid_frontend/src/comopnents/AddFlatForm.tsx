@@ -1,7 +1,8 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { field, primaryBtn } from "../lib/ui";
+import { card, field, primaryBtn, secondaryBtn, sectionTitle } from "../lib/ui";
 import { useAddFlat, useFlats, useHouses } from "../features/houses/houseQueries";
+import EditFlatForm from "./EditFlatForm";
 import type { AddFlat } from "../features/houses/houseTypes";
 import toast from "react-hot-toast";
 
@@ -10,6 +11,8 @@ function AddFlatForm() {
     const {data:propertyList =[]}=useHouses()
 
     const addNewFlat=useAddFlat()
+
+    const [editingId, setEditingId] = useState<number | null>(null);
 
     const [addFlat, setAddFlat] = useState<AddFlat>({
         id: null,
@@ -56,9 +59,11 @@ function AddFlatForm() {
         })
     };
 
+    const selectedHouseName = propertyList.find((house) => house.id === addFlat.id)?.name
+
     return (
-        <div className="border border-stone-200 rounded-lg p-5">
-            <h1 className="font-semibold text-lg mb-3">Add a flat</h1>
+        <div className={`${card} p-6`}>
+            <h2 className={`${sectionTitle} mb-4`}>Add a flat</h2>
 
             <form
                 onSubmit={handleSubmit}
@@ -97,18 +102,30 @@ function AddFlatForm() {
                 </button>
             </form>
 
-            <hr className="border-stone-300 my-3"/>
+            <hr className="border-stone-200 my-5"/>
 
-            <div className="mt-5 pt-4">
-              <h1 className="font-semibold text-sm text-lg">Flats in Lake Side House</h1>
-              {flatList.length==0?<p className="text-sm text-stone-500">This house has no flats yet.</p>:
-              <ul>
-                {flatList.map((data,index)=>(
-                    <li key={index} className="flex justify-between p-3 text-sm">
-                        <span>{data.name}</span> <span className="text-sm text-stone-500">{data.roomCount} room, {data.rentedRoomCount} tenant</span> 
+            <div>
+              <h2 className="text-lg font-semibold text-stone-900">{selectedHouseName ? `Flats in ${selectedHouseName}` : "Flats"}</h2>
+              {flatList.length==0?<p className="mt-2 text-sm text-stone-500">{addFlat.id === null ? "Select a house above to see its flats." : "This house has no flats yet."}</p>:
+              <ul className="mt-3 space-y-2">
+                {flatList.map((data)=>(
+                    <li key={data.id} className="text-sm">
+                        {editingId === data.id ? (
+                            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+                                <EditFlatForm flat={data} onCancel={() => setEditingId(null)} />
+                            </div>
+                        ) : (
+                            <div className="flex justify-between items-center gap-x-4 rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3">
+                                <span className="font-medium text-stone-900">{data.name}</span>
+                                <span className="flex items-center gap-3">
+                                    <span className="text-sm text-stone-500">{data.roomCount} rooms, {data.rentedRoomCount} rented</span>
+                                    <button type="button" className={secondaryBtn} onClick={() => setEditingId(data.id)}>Edit</button>
+                                </span>
+                            </div>
+                        )}
                     </li>))}
               </ul>}
-              
+
             </div>
         </div>
     );

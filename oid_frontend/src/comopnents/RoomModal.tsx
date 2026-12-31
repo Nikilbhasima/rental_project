@@ -5,6 +5,7 @@ import DetailModal from "./DetailModal";
 import PaymentHistoryModal from "./PaymentHistoryModal";
 import TenantHistoryModal from "./TenantHistoryModal";
 import PriceHistoryModal from "./PriceHistoryModal";
+import { useFetchRoomById } from "../features/houses/houseQueries";
 
 type Tab = "details" | "payments" | "roomPayments" | "prices" | "history";
 
@@ -18,6 +19,7 @@ function RoomModal({
     handleModalOpenClose,
     roomId
 }: RoomModalProps) {
+    const { data: roomData } = useFetchRoomById(roomId);
     const tab:{id:Tab,label:string,show:boolean}[]=[{
         id:"details",
         label:"Details",
@@ -46,34 +48,45 @@ function RoomModal({
 
     const [tabNav,setTabNav]=useState<Tab>("details")
   return (
-    <div role="dialog"  className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-        <div className="bg-white rounded-lg p-4 w-[800px] h-[90vh] overflow-y-auto relative">  
-            <div className="flex justify-between mb-3 sticky top-0 bg-white pb-1">
-                <div className="flex items-center">
-                    <h1 className="mr-3">Room 101</h1>
-                      <StatusBadge status={"rented"}/>   
+    <div role="dialog" aria-modal="true" aria-label={`${roomData?.name ?? "Room"} details`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={handleModalOpenClose}>
+        <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-4">
+                <div className="flex items-center gap-3">
+                    <h2 className="text-xl font-semibold text-stone-900">{roomData?.name ?? "Room"}</h2>
+                      <StatusBadge status={roomData?.status ?? "vacant"}/>
                 </div>
-            <button 
-            onClick={handleModalOpenClose} 
-            className="text-sm text-stone-600 hover:text-stone-900">Close</button>
-            </div>   
-             <div className="flex gap-3 mb-4">
-            {tab.map((data,index)=>(<p key={index} 
-            onClick={()=>setTabNav(data.id)} 
-            className={`text-sm ${tabNav==data.id && "font-semibold underline"}`}>{data.label}</p> ))}
-            </div> 
-            {tabNav == "details" && <DetailModal roomId={roomId}/>}   
-            {tabNav == "payments" && <PaymentsTab roomId={roomId}/>}   
-            {tabNav == "roomPayments" && <PaymentHistoryModal/>}   
-            {tabNav == "prices" && <PriceHistoryModal roomId={roomId}/>}   
-            {tabNav == "history" && <TenantHistoryModal roomId={roomId}/>}   
+            <button
+            type="button"
+            onClick={handleModalOpenClose}
+            className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-700 shadow-sm transition hover:border-teal-600 hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700">Close</button>
+            </div>
+            <div className="overflow-y-auto px-5 py-4">
+             <div role="tablist" aria-label="Room sections" className="mb-5 flex flex-wrap gap-2">
+            {tab.map((data,index)=>{
+                const active = tabNav === data.id;
+                return (
+                <button key={index}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={()=>setTabNav(data.id)}
+                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium shadow-sm transition focus-visible:outline-2 focus-visible:outline-teal-700 ${
+                    active
+                        ? "border-teal-700 bg-teal-700 text-white"
+                        : "border-stone-300 bg-white text-stone-700 hover:border-teal-600 hover:text-teal-800"
+                }`}>{data.label}</button>
+                );
+            })}
+            </div>
+            {tabNav == "details" && <DetailModal roomId={roomId}/>}
+            {tabNav == "payments" && <PaymentsTab roomId={roomId}/>}
+            {tabNav == "roomPayments" && <PaymentHistoryModal roomId={roomId}/>}
+            {tabNav == "prices" && <PriceHistoryModal roomId={roomId}/>}
+            {tabNav == "history" && <TenantHistoryModal roomId={roomId}/>}
+            </div>
         </div>
     </div>
   )
 }
 
 export default RoomModal
-
-
-
-

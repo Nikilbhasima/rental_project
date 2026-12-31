@@ -1,7 +1,8 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { field, primaryBtn } from "../lib/ui";
+import { card, field, primaryBtn, secondaryBtn, sectionTitle } from "../lib/ui";
 import PhotoPicker from "./PhotoPicker";
+import EditRoomForm from "./EditRoomForm";
 import { useCreateRoom, useFetchRoomList, useHouseWithFlat } from "../features/houses/houseQueries";
 import toast from "react-hot-toast";
 import StatusBadge from "./StatusBadge";
@@ -16,6 +17,7 @@ interface AddRoom {
 function AddRoomForm() {
 
     const [photos, setPhotos] = useState<File[]>([]);
+    const [editingId, setEditingId] = useState<number | null>(null);
 
 
     const [addRoom, setAddRoom] = useState<AddRoom>({
@@ -94,11 +96,11 @@ function AddRoomForm() {
     };
 
     return (
-        <div className="p-4 border border-stone-200 rounded-lg">
+        <div className={`${card} p-6`}>
 
-            <h1 className="text-lg font-bold mb-3">
+            <h2 className={`${sectionTitle} mb-4`}>
                 Add a Room
-            </h1>
+            </h2>
 
             <form
                 onSubmit={handleSubmit}
@@ -202,25 +204,34 @@ function AddRoomForm() {
                 </div>
 
             </form>
-            <hr className="my-4 border border-stone-300"/>
+            <hr className="my-5 border-stone-200"/>
             <div>
-                {roomList.length==0?(<h1 className="text-stone-500">No room has been assigned</h1>):(<div>
-                 <h1 className="text-lg font-semibold">{ houseWithFlat.filter((data) =>
+                {roomList.length==0?(<p className="text-sm text-stone-500">{addRoom.flatId === "" ? "Select a flat above to see its rooms." : "No rooms in this flat yet."}</p>):(<div>
+                 <h2 className="text-lg font-semibold text-stone-900">{ houseWithFlat.filter((data) =>
                     data.flats.some((flat) => flat.id === addRoom.flatId)
-                )[0].houseName},{
+                )[0]?.houseName},{
                       houseWithFlat
                         .find((data) =>
                         data.flats.some((flat) => flat.id === addRoom.flatId)
                         )
                         ?.flats.find((flat) => flat.id === addRoom.flatId)?.flatName
-                }</h1>
-                <ul>
+                }</h2>
+                <ul className="mt-3 space-y-2">
                     {roomList.map((data)=>(
-                    <li className="mt-3" key={data.id}>
-                        <div className="flex justify-between">
-                        <p className="text-stone-500 text-lg font-semibold"><span className="mr-2">{data?.name}</span><StatusBadge status={data.status}/></p> 
-                        <p className="text-stone-500">Rs {data?.monthlyRent} per month,{data.photos.length} photo</p>
+                    <li key={data.id}>
+                        {editingId === data.id ? (
+                        <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+                            <EditRoomForm room={data} onCancel={() => setEditingId(null)} />
                         </div>
+                        ) : (
+                        <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3">
+                        <p className="flex items-center gap-2 font-medium text-stone-900"><span>{data?.name}</span><StatusBadge status={data.status}/></p>
+                        <span className="flex items-center gap-3">
+                        <p className="text-sm text-stone-500">Rs {data?.monthlyRent} per month, {data.photos.length} photo{data.photos.length === 1 ? "" : "s"}</p>
+                        <button type="button" className={secondaryBtn} onClick={() => setEditingId(data.id)}>Edit</button>
+                        </span>
+                        </div>
+                        )}
                     </li>
                     ))}
                 </ul>

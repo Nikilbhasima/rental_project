@@ -10,6 +10,9 @@ import type {
   AssignTenant,
   PriceHistory,
   PastTenant,
+  UpdateHouse,
+  UpdateFlat,
+  UpdateRoom,
 } from "./houseTypes";
 import { BASE_URL } from "../../lib/config";
 import type { ApiResponse, Room } from "../../api/types";
@@ -28,6 +31,16 @@ export async function fetchHouses(): Promise<House[]> {
 export async function createHouse(house: CreateHouse): Promise<CreatedHouse> {
   const response = await axiosInstance.post<ApiResponse<CreatedHouse>>(HOUSE_BASE_URL, house);
 
+  return response?.data?.data;
+}
+
+// PUT /api/house/{id} — backend wraps the updated house in { message, data }.
+export async function updateHouse(house: UpdateHouse): Promise<CreatedHouse> {
+  const { id, ...payload } = house;
+  const response = await axiosInstance.put<ApiResponse<CreatedHouse>>(
+    `${HOUSE_BASE_URL}/${id}`,
+    payload,
+  );
   return response?.data?.data;
 }
 
@@ -72,6 +85,39 @@ export async function getHouseWithFlat(): Promise<HouseWithFlat[]> {
 
 export async function addRoom(): Promise<void> {
   await axiosInstance.get<ApiResponse<HouseWithFlat[]>>(`${ROOM_BASE_URL}/with-flats`);
+}
+
+// PUT /api/flat/{flatId} — backend wraps the updated flat in { message, data }.
+export async function updateFlat(flat: UpdateFlat): Promise<CreatedFlat> {
+  const { id, ...payload } = flat;
+  const response = await axiosInstance.put<ApiResponse<CreatedFlat>>(
+    `${FLAT_BASE_URL}/${id}`,
+    payload,
+  );
+  return response?.data?.data;
+}
+
+// PUT /api/room/{roomId} (multipart, same fields as createRoom). Photos are
+// only appended when the user picked new ones — sending none keeps the
+// room's current photos on the backend.
+export async function updateRoom({
+  roomId,
+  payload,
+}: {
+  roomId: number;
+  payload: UpdateRoom;
+}): Promise<Room> {
+  const formData = new FormData();
+  formData.append("roomName", payload.name);
+  formData.append("roomPrice", String(payload.monthlyRent));
+  formData.append("description", payload.description);
+  payload.photos.forEach((photo) => formData.append("files", photo));
+
+  const response = await axiosInstance.put<ApiResponse<Room>>(
+    `${ROOM_BASE_URL}/${roomId}`,
+    formData,
+  );
+  return response?.data?.data;
 }
 
 export async function fetchRoomList(flatId: number): Promise<RoomList[]> {

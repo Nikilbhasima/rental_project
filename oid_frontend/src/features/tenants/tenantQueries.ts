@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
-import { fetchAllTenant, registerTenant, useAssignRoom } from "./tenantApi";
-import type { CreateTenant, CreatedTenant } from "../../api/types";
+import { fetchAllTenant, registerTenant, setTenantActive, updateTenant, useAssignRoom } from "./tenantApi";
+import type { CreateTenant, CreatedTenant, TenantAccount, UpdateTenant } from "../../api/types";
 import type { AddTenant } from "../houses/houseTypes";
 
 export function useRegisterTenant() {
@@ -13,6 +13,40 @@ export function useRegisterTenant() {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["tenants"],
+      });
+    },
+  });
+}
+
+export function useUpdateTenant() {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    TenantAccount,
+    AxiosError<{ message: string }>,
+    { tenantId: number; payload: UpdateTenant }
+  >({
+    mutationFn: updateTenant,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["tenantList"],
+      });
+    },
+  });
+}
+
+export function useSetTenantActive() {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    void,
+    AxiosError<{ message: string }>,
+    { tenantId: number; active: boolean }
+  >({
+    mutationFn: setTenantActive,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["tenantList"],
       });
     },
   });

@@ -13,8 +13,11 @@ import {
   updateRoomPrice,
   fetchPriceHistory,
   fetchPastTenant,
+  updateHouse,
+  updateFlat,
+  updateRoom,
 } from "./houseApi";
-import type { AddFlat, CreateHouse, CreatedFlat, CreatedHouse } from "./houseTypes";
+import type { AddFlat, CreateHouse, CreatedFlat, CreatedHouse, UpdateFlat, UpdateHouse, UpdateRoom } from "./houseTypes";
 import type { Room } from "../../api/types";
 
 export function useHouses() {
@@ -40,6 +43,19 @@ export function useCreateHouse() {
   });
 }
 
+export function useUpdateHouse() {
+  const queryClient = useQueryClient();
+  return useMutation<CreatedHouse, AxiosError<{ message: string }>, UpdateHouse>({
+    mutationFn: updateHouse,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["houses"] });
+      // House names also appear in the with-flats dropdown and flats-with-rooms lists.
+      queryClient.invalidateQueries({ queryKey: ["unassignRoomList"] });
+      queryClient.invalidateQueries({ queryKey: ["unassignRooms"] });
+    },
+  });
+}
+
 export function useAddFlat() {
   const queryClient = useQueryClient();
 
@@ -50,6 +66,39 @@ export function useAddFlat() {
       queryClient.invalidateQueries({
         queryKey: ["flats"],
       });
+    },
+  });
+}
+
+export function useUpdateFlat() {
+  const queryClient = useQueryClient();
+  return useMutation<CreatedFlat, AxiosError<{ message: string }>, UpdateFlat>({
+    mutationFn: updateFlat,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["flats"] });
+      // Flat names also appear in grouped dropdowns and tenant room lists.
+      queryClient.invalidateQueries({ queryKey: ["unassignRoomList"] });
+      queryClient.invalidateQueries({ queryKey: ["unassignRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["tenantList"] });
+    },
+  });
+}
+
+export function useUpdateRoom() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    Room,
+    AxiosError<{ message: string }>,
+    { roomId: number; payload: UpdateRoom }
+  >({
+    mutationFn: updateRoom,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      queryClient.invalidateQueries({ queryKey: ["room"] });
+      // A changed rent is recorded as a PriceChange and can move the current
+      // month's rent, so refresh the price history / current payment too.
+      queryClient.invalidateQueries({ queryKey: ["price_history"] });
+      queryClient.invalidateQueries({ queryKey: ["current_payment_summary"] });
     },
   });
 }

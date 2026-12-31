@@ -1,6 +1,6 @@
 import axiosInstance from "../../auth/axiosInstance";
 import { BASE_URL } from "../../lib/config";
-import type { ApiResponse, Payment } from "../../api/types";
+import type { ApiResponse, Payment, RoomPaymentRow } from "../../api/types";
 import type {
   AddBillRequest,
   PaymentSummary,
@@ -21,6 +21,17 @@ export async function fetchCurrentPaymentSummary(
     `${ROOM_BASE_URL}/${roomId}/current-payment-summary`,
   );
   return response?.data?.data;
+}
+
+// Owner room "Payment history" tab: every monthly payment row for this room,
+// across all tenants who ever rented it, newest month first.
+export async function fetchRoomPaymentHistory(
+  roomId: number,
+): Promise<RoomPaymentRow[]> {
+  const response = await axiosInstance.get<ApiResponse<RoomPaymentRow[]>>(
+    `${ROOM_BASE_URL}/${roomId}/payment-history`,
+  );
+  return response?.data?.data ?? [];
 }
 
 export async function recordRentPayment({

@@ -1,10 +1,14 @@
 
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { field, primaryBtn } from "../lib/ui";
+import { field } from "../lib/ui";
 import { useRegisterTenant } from "../features/tenants/tenantQueries";
 import type { CreateTenant } from "../api/types";
 import toast from "react-hot-toast";
+
+// Local to the Tenants page (shared lib/ui button styles stay unchanged).
+const submitBtn =
+  "mt-5 rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700 disabled:opacity-60";
 
 function AddTenantForm() {
 
@@ -54,13 +58,13 @@ function AddTenantForm() {
     return (
         <form
             onSubmit={handleSubmit}
-            className="rounded-lg border border-stone-200 bg-white p-5"
+            className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm"
         >
-            <h2 className="mb-1 text-lg font-medium">
+            <h2 className="text-xl font-semibold text-stone-900">
                 Create Tenant Account
             </h2>
 
-            <p className="mb-4 text-sm text-stone-600">
+            <p className="mb-5 mt-1 text-sm text-stone-500">
                 Phone and email create the login. Name and citizenship
                 card are optional here, and the tenant can add them after
                 logging in.
@@ -127,7 +131,7 @@ function AddTenantForm() {
             <button
                 type="submit"
                 disabled={registerTenantMutation.isPending}
-                className={`${primaryBtn} mt-5 disabled:opacity-50`}
+                className={submitBtn}
             >
                 {registerTenantMutation.isPending ? "Creating..." : "Create Account"}
             </button>

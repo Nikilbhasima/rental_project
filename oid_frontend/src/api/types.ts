@@ -59,6 +59,16 @@ export interface CreateTenant {
     image: File | null;
 }
 
+// Body of PUT /api/tenants/{id}. Unlike CreateTenant.username (which the create
+// form uses for the full name), this carries the full name explicitly; image is
+// an optional replacement citizenship photo (null = keep the current one).
+export interface UpdateTenant {
+    phone: string;
+    email: string;
+    fullName: string;
+    image: File | null;
+}
+
 export interface TenantDetail {
     id:number;
     phone: string;
@@ -305,5 +315,8 @@ export interface Tenant{
   active:boolean;
   mustChangePassword:true;
   dateOfBirth:string;
-  rooms:string[] | []
+  // GET /api/tenants returns the tenant's current rooms as RoomRef objects
+  // ({id, houseId, name, flatName, houseName}), not strings — houseId is what
+  // the tenant list's "filter by house" matches on.
+  rooms:RoomRef[]
 }

@@ -14,7 +14,17 @@ import HouseFlatsPage from "./pages/owner_page/HouseFlatsPage";
 import FlatRoomsPage from "./pages/owner_page/FlatRoomsPage";
 import AssignRoomsPage from "./comopnents/AssignRoomsPage";
 
-const Blank = ({ title }: { title: string }) => <h1 className="text-lg font-semibold">{title}</h1>;
+const Blank = ({ title }: { title: string }) => (
+  <section>
+    <h1 className="text-3xl font-semibold tracking-tight text-stone-900">{title}</h1>
+    <div className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white/60 px-6 py-10 text-center">
+      <p className="font-medium text-stone-800">This section is being prepared</p>
+      <p className="mx-auto mt-1 max-w-md text-sm text-stone-500">
+        {title} will appear here soon. Houses, flats, rooms and tenants are ready to use in the meantime.
+      </p>
+    </div>
+  </section>
+);
 
 function Home() {
   const { session, booting } = useAuth();

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useHouses, useUnassignRoomList } from "../features/houses/houseQueries";
 import { useAssignTenant, useGetAllTenant } from "../features/tenants/tenantQueries";
-import { field, primaryBtn } from "../lib/ui";
+import { card, field, pageSubtitle, pageTitle, primaryBtn, sectionTitle } from "../lib/ui";
 import type { AddTenant } from "../features/houses/houseTypes";
 import toast from "react-hot-toast";
 import { useParams } from "react-router";
@@ -81,20 +81,23 @@ function AssignRoomsPage() {
   };
 
   return (
-    <>
+    <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Assign Rooms</h1>
+        <h1 className={pageTitle}>Assign rooms</h1>
 
-        <p>
+        <p className={`${pageSubtitle} max-w-2xl`}>
           Choose a house, then a tenant, then tick one or more vacant rooms. One tenant can have
           many rooms, all in one house.
         </p>
       </div>
 
       {/* Owned properties */}
-      <div className="border border-stone-300 rounded-lg p-4 mt-5 bg-white">
-        <h1 className="text-xl font-semibold mb-4">Owned Properties</h1>
+      <div className={`${card} p-6`}>
+        <h2 className={`${sectionTitle} mb-4`}>Owned properties</h2>
 
+        {houseList.length === 0 ? (
+          <p className="text-sm text-stone-500">No houses yet — add a house from the Add property page first.</p>
+        ) : (
         <div className="flex gap-3 flex-wrap">
           {houseList.map((house) => {
             const availableRooms = house.roomCount - house.rentedRoomCount;
@@ -108,27 +111,29 @@ function AssignRoomsPage() {
                     items: [],
                   }));
                 }}
-                className={`rounded-lg border p-3 cursor-pointer ${
-                  selectHouse === house.id ? "border-stone-500" : "border-stone-300"
+                className={`cursor-pointer rounded-xl border p-4 transition ${
+                  selectHouse === house.id
+                    ? "border-teal-600 bg-teal-50 ring-1 ring-teal-600/30"
+                    : "border-stone-300 bg-white hover:border-teal-500"
                 }`}
               >
-                <h1 className="font-semibold">{house.name}</h1>
+                <p className="font-semibold text-stone-900">{house.name}</p>
 
-                <p className="text-stone-400 text-sm">
-                  <span className="font-semibold text-[black]">Available Room:</span>{" "}
-                  {availableRooms} Rooms
+                <p className="mt-1 text-sm text-stone-500">
+                  <strong className="font-semibold text-stone-700">{availableRooms}</strong> rooms available
                 </p>
               </div>
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Tenant selection */}
-      <div className="border border-stone-300 rounded-lg mt-4 p-4 bg-white">
-        <h1 className="text-xl font-semibold">Tenant</h1>
+      <div className={`${card} p-6`}>
+        <h2 className={sectionTitle}>Tenant</h2>
 
-        <div className="mt-3 w-[40%]">
+        <div className="mt-3 w-full max-w-md">
           <label>
             Tenant List
             <select
@@ -152,11 +157,11 @@ function AssignRoomsPage() {
       </div>
 
       {/* Rooms in selected house */}
-      <div className="border border-stone-300 rounded-lg mt-4 p-4 bg-white">
-        <h1 className="text-xl font-semibold">Rooms in Selected House</h1>
+      <div className={`${card} p-6`}>
+        <h2 className={sectionTitle}>Rooms in selected house</h2>
 
         {/* Move-in date */}
-        <div className="w-[40%] mt-3">
+        <div className="mt-3 w-full max-w-md">
           <label>
             Move-in date (same for all selected rooms)
             <input
@@ -170,13 +175,13 @@ function AssignRoomsPage() {
 
         {/* Flat and room list */}
         {roomList.map((data) => (
-          <ul key={data.id} className="border border-stone-400 rounded-lg p-4 mt-4">
-            <h1 className="font-semibold text-lg">{data.name}</h1>
+          <ul key={data.id} className="mt-4 rounded-xl border border-stone-200 bg-stone-50/50 p-4">
+            <h3 className="font-semibold text-stone-900">{data.name}</h3>
 
-            <hr className="border border-stone-300 my-3" />
+            <hr className="border-stone-200 my-3" />
 
             {data.rooms.length === 0 ? (
-              <p>No room assigned yet</p>
+              <p className="text-sm text-stone-500">No vacant rooms in this flat.</p>
             ) : (
               data.rooms.map((room) => {
                 const selectedRoom = addTenant.items.find(
@@ -186,7 +191,9 @@ function AssignRoomsPage() {
                 return (
                   <li
                     key={room.id}
-                    className="flex flex-wrap items-center gap-3 border-b border-stone-100 px-4 py-3 last:border-b-0"
+                    className={`flex flex-wrap items-center gap-3 rounded-lg border-b border-stone-100 px-3 py-3 last:border-b-0 ${
+                      selectedRoom ? "bg-teal-50" : ""
+                    }`}
                   >
                     <label className="flex min-w-48 flex-1 cursor-pointer items-center gap-3">
                       <input
@@ -214,7 +221,7 @@ function AssignRoomsPage() {
                           inputMode="decimal"
                           value={selectedRoom.advancePaid}
                           onChange={(e) => handleAdvanceChange(room.id, Number(e.target.value))}
-                          className="w-32 rounded-md border border-stone-300 px-3 py-1.5 text-sm focus:border-teal-700 focus:outline-none"
+                          className="w-32 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm shadow-sm focus:border-teal-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/25"
                         />
                       </label>
                     )}
@@ -225,13 +232,18 @@ function AssignRoomsPage() {
           </ul>
         ))}
         <button
-          className={`${primaryBtn} mt-4`}
+          className={`${primaryBtn} mt-5`}
+          disabled={addTenant.items.length == 0 || addTenatMutation.isPending}
           onClick={() => addTenant.items.length != 0 && assignTenantRoom()}
         >
-          {addTenant.items.length == 0 ? "Choose a tenant first" : "Add Tenant"}
+          {addTenatMutation.isPending
+            ? "Assigning..."
+            : addTenant.items.length == 0
+              ? "Choose a tenant first"
+              : "Assign tenant"}
         </button>
       </div>
-    </>
+    </section>
   );
 }
 

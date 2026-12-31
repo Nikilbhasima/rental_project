@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent } from "react";
-import { field, primaryBtn } from "../lib/ui";
+import { card, field, primaryBtn, secondaryBtn, sectionTitle } from "../lib/ui";
 import type { CreateHouse } from "../features/houses/houseTypes";
 import { useCreateHouse, useHouses } from "../features/houses/houseQueries";
+import EditHouseForm from "./EditHouseForm";
 import toast from "react-hot-toast";
 
 
@@ -19,6 +20,7 @@ function AddHouseForm() {
     const createHouseMutation = useCreateHouse();
 
     const { data: propertyList=[] } = useHouses();
+    const [editingId,setEditingId]=useState<number|null>(null)
 
     const handleFormSubmit = () => {
         createHouseMutation.mutate(addHome, {
@@ -40,8 +42,8 @@ function AddHouseForm() {
 
     
   return (
-    <div className="border rounded-lg border-stone-200 p-5">
-        <h2 className="font-semibold text-lg mb-3">Add a house</h2>
+    <div className={`${card} p-6`}>
+        <h2 className={`${sectionTitle} mb-4`}>Add a house</h2>
         <div className="flex flex-wrap items-end gap-3">
             <div>
             <label>House Name</label>
@@ -53,15 +55,27 @@ function AddHouseForm() {
             </div>
             <button className={primaryBtn} onClick={handleFormSubmit}>Add Home</button>
         </div>
-        <hr className="my-3 border-stone-200"/>
+        <hr className="my-5 border-stone-200"/>
         <div>
-            <h1 className="font-semibold text-lg">Your Houses({propertyList.length})</h1>
-            {propertyList.length==0?<p className="text-sm text-stone-500">You have not added any room yet.</p>:
-               <ul>
-                {propertyList.map((data,index)=>( 
-                    <li key={index} className="flex flex-wrap justify-between items-baseline  gap-x-4 py-2 text-sm"><span>{data?.name} 
-                    <span className=" ml-2 text-stone-500">{data?.address}</span></span>
-                    <span className="text-stone-600">{data?.flatCount} flats, {data?.roomCount} rooms</span>
+            <h2 className="text-lg font-semibold text-stone-900">Your houses <span className="font-normal text-stone-500">({propertyList.length})</span></h2>
+            {propertyList.length==0?<p className="mt-2 text-sm text-stone-500">No houses yet — add your first house above.</p>:
+               <ul className="mt-3 space-y-2">
+                {propertyList.map((data,index)=>(
+                    <li key={data?.id ?? index} className="text-sm">
+                    {editingId===data?.id ? (
+                        <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+                            <EditHouseForm house={data} onCancel={()=>setEditingId(null)}/>
+                        </div>
+                    ):(
+                        <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3">
+                            <span><span className="font-medium text-stone-900">{data?.name}</span>
+                            <span className="ml-2 text-stone-500">{data?.address}</span></span>
+                            <span className="flex items-center gap-3">
+                                <span className="text-stone-500">{data?.flatCount} flats, {data?.roomCount} rooms</span>
+                                <button type="button" className={secondaryBtn} onClick={()=>setEditingId(data.id)}>Edit</button>
+                            </span>
+                        </div>
+                    )}
                 </li>))}
                </ul>
             }
