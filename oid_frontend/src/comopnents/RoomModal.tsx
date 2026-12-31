@@ -47,8 +47,8 @@ function RoomModal({
     const [tabNav,setTabNav]=useState<Tab>("details")
   return (
     <div role="dialog"  className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-        <div className="bg-white rounded-lg p-4 w-[800px] h-[90vh] overflow-y-auto">  
-            <div className="flex justify-between mb-3">
+        <div className="bg-white rounded-lg p-4 w-[800px] h-[90vh] overflow-y-auto relative">  
+            <div className="flex justify-between mb-3 sticky top-0 bg-white pb-1">
                 <div className="flex items-center">
                     <h1 className="mr-3">Room 101</h1>
                       <StatusBadge status={"rented"}/>   

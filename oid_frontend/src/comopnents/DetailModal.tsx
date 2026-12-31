@@ -9,6 +9,7 @@ function DetailModal({roomId}:{roomId:number}) {
     const [editRent,setEditRent]=useState<boolean>(false)
     const [showCitizenship,setShowCitizehnship]=useState<boolean>(false)
     const {data:roomData}=useFetchRoomById(roomId)
+    
     const [imageUrl,setImageUrl]=useState<string>("")
     useEffect(() => {
     if (roomData?.photos?.length) {
@@ -58,18 +59,20 @@ function DetailModal({roomId}:{roomId:number}) {
             </div>
             <div>
                 <div>
-                    <img className="w-full rounded-lg object-fit object-center" src={imageUrl} alt="room" />
+                    <img className="w-full rounded-lg object-fit object-center h-[40vh]" src={imageUrl} alt="room" />
                 </div>
                 <div className="flex gap-4 mt-4">
                     {roomData?.photos?.map((data)=>(<img
-                    className="w-[150px] rounded-lg"
+                    className={`w-[150px] rounded-lg ${imageUrl==data && " scale-115"} `}
                     src={data}
                     alt="room" 
                     onClick={()=>setImageUrl(data)}/>))} 
                 </div>
             </div>
             <hr className="my-4 border-stone-300" />
-            <div >
+
+            {roomData?.tenant!=null && (<>
+                <div >
                 <h1 className="font-semibold text-lg">Current Tenant</h1>
                 <div className="grid grid-cols-2 gap-2 mt-3">
                 <div>
@@ -109,6 +112,8 @@ function DetailModal({roomId}:{roomId:number}) {
             src={roomData?.tenant?.citizenshipCardUrl ?? undefined}
             alt="room"
             className="w-full rounded-lg h-[15rem] object-contain" />)}
+            </>)}
+        
 
         </section>
 )
